@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. NUT runs on vm01 for now (USB cable in vm01); moves to nas01 once everything works. HA reads it (core NUT integration, added 2026-11-27); the on-battery alert and the outlet layout are still to do.** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01 and log01 are NUT clients, sands-bak01 is scripted but not yet applied (host offline). HA reads it from nas01. The outlet layout is still to do.** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -136,8 +136,12 @@ homelab-community gold standard for USB/NUT monitoring.
       added 2026-11-27 (first HA reading 231 W, ~38 min runtime). Kill-power (UPS cuts
       its outlets at the end of a low-battery shutdown) is **off** while the server is on vm01:
       vm01 would cut nas01's power before nas01 shut down. Turn it on (`killPower = true`) on nas01.
-- [ ] <!-- todo: Move UPS USB to nas01 --> Move the UPS USB cable and `services.nutServer` from vm01 to
+- [~] <!-- todo: Move UPS USB to nas01 --> Move the UPS USB cable and `services.nutServer` from vm01 to
       nas01, make the other hosts NUT clients, enable kill-power on nas01, and repoint HA's NUT
-      integration
+      integration. Done 2026-11-30 except sands-bak01: cable and server on nas01 (`usbhid-ups` with
+      `pollonly`, after a USB I/O error during a rebuild left the driver stale), kill-power on,
+      vm01 and log01 are upsmon secondaries (`nut-client.nix`, nas01's Tailscale IP), HA's NUT entry
+      reconfigured in place to nas01. sands-bak01 (Ubuntu) has the client in its `setup.sh` (step 18)
+      but was offline; run that step when it's back.
 - [ ] Confirm "on battery" / low-battery signal reaches Home Assistant and triggers a
       graceful nas01 shutdown on extended outage
