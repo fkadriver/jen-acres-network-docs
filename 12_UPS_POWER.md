@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01 and log01 are NUT clients, sands-bak01 is scripted but not yet applied (host offline). HA reads it from nas01. The outlet layout is still to do.** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01, log01 and OPNsense are NUT clients, sands-bak01 is scripted but not yet applied (host offline). HA reads it from nas01. The outlet layout is still to do.** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -142,6 +142,9 @@ homelab-community gold standard for USB/NUT monitoring.
       `pollonly`, after a USB I/O error during a rebuild left the driver stale), kill-power on,
       vm01 and log01 are upsmon secondaries (`nut-client.nix`, nas01's Tailscale IP), HA's NUT entry
       reconfigured in place to nas01. sands-bak01 (Ubuntu) has the client in its `setup.sh` (step 18)
-      but was offline; run that step when it's back.
+      but was offline; run that step when it's back. OPNsense added 2026-11-30: `os-nut` plugin
+      (needed the 26.7.8_2 → 26.7.10p1 update first), mode netclient, UPS `closet` at
+      `100.73.114.76:3493`, user `secondary`; set through the plugin's model, so it's in config.xml
+      and shows under Services → UPS. Low battery halts the router via `rc.halt`.
 - [ ] Confirm "on battery" / low-battery signal reaches Home Assistant and triggers a
       graceful nas01 shutdown on extended outage
