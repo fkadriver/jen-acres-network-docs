@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01, log01 and OPNsense are NUT clients, sands-bak01 is scripted but not yet applied (host offline). HA reads it from nas01. The outlet layout is still to do.** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01, log01, sands-bak01 and OPNsense are NUT clients. HA reads it from nas01. The outlet layout is still to do.** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -127,7 +127,8 @@ homelab-community gold standard for USB/NUT monitoring.
 - [ ] Swap any surge-protector strips that will sit behind the UPS for plain power strips
 - [ ] Decide Option A (single 1500VA) vs Option B (1500VA + existing 450VA for WAN)
 - [x] Purchase UPS (CyberPower CP1500PFCLCD or APC Smart-UPS SMC1500/SMT1500) — ordered 2026-11-24, arriving Friday 2026-11-27
-- [ ] <!-- todo: Install closet UPS --> Wire UPS and rack into power (UPS arrives 2026-11-27)
+- [x] <!-- todo: Install closet UPS --> Wire UPS and rack into power (UPS arrives 2026-11-27). Ticked on
+      the phone by 2026-11-30.
 - [~] Set up NUT talking to the UPS over USB. Interim, 2026-11-27: USB in **vm01**, NixOS module
       `nut-server.nix` in `~/git/nixos` (`usbhid-ups`, UPS name `closet`, upsd on 3493 opened only on
       `tailscale0`, upsmon primary, read-only `homeassistant` user; passwords generated on the host
@@ -136,15 +137,16 @@ homelab-community gold standard for USB/NUT monitoring.
       added 2026-11-27 (first HA reading 231 W, ~38 min runtime). Kill-power (UPS cuts
       its outlets at the end of a low-battery shutdown) is **off** while the server is on vm01:
       vm01 would cut nas01's power before nas01 shut down. Turn it on (`killPower = true`) on nas01.
-- [~] <!-- todo: Move UPS USB to nas01 --> Move the UPS USB cable and `services.nutServer` from vm01 to
+- [x] <!-- todo: Move UPS USB to nas01 --> Move the UPS USB cable and `services.nutServer` from vm01 to
       nas01, make the other hosts NUT clients, enable kill-power on nas01, and repoint HA's NUT
-      integration. Done 2026-11-30 except sands-bak01: cable and server on nas01 (`usbhid-ups` with
-      `pollonly`, after a USB I/O error during a rebuild left the driver stale), kill-power on,
-      vm01 and log01 are upsmon secondaries (`nut-client.nix`, nas01's Tailscale IP), HA's NUT entry
-      reconfigured in place to nas01. sands-bak01 (Ubuntu) has the client in its `setup.sh` (step 18)
-      but was offline; run that step when it's back. OPNsense added 2026-11-30: `os-nut` plugin
-      (needed the 26.7.8_2 → 26.7.10p1 update first), mode netclient, UPS `closet` at
-      `100.73.114.76:3493`, user `secondary`; set through the plugin's model, so it's in config.xml
-      and shows under Services → UPS. Low battery halts the router via `rc.halt`.
+      integration. **Done 2026-11-30.** Cable and server on nas01 (`usbhid-ups` with `pollonly`),
+      kill-power on. upsmon secondaries, all logged in to `closet@100.73.114.76:3493` as user
+      `secondary`: vm01 and log01 (`nut-client.nix`), sands-bak01 (`setup.sh` step 18, `nut-client`
+      apt package), and OPNsense (`os-nut` plugin in netclient mode, set through the plugin's model so
+      it's in config.xml; needed the 26.7.8_2 → 26.7.10p1 update first; low battery halts it via
+      `rc.halt`). HA's NUT entry reconfigured in place to nas01. The CyberPower driver twice stayed
+      stale after a USB I/O error (14:55 during a rebuild, 15:19 around a closet power event), so
+      nas01 runs `nut-driver-watchdog` (every minute; restarts `upsdrv` after 30 s stale, logs as
+      `nut-watchdog`); tested by stopping the driver, recovered in 40 s.
 - [ ] Confirm "on battery" / low-battery signal reaches Home Assistant and triggers a
       graceful nas01 shutdown on extended outage
