@@ -324,7 +324,6 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | Hostname | MAC | IP | Interface |
 |----------|-----|----|-----------|
 | aruba2530 | (switch MAC — check label) | 192.168.1.2 | MGMT (LAN) |
-| HPE (unidentified, probably retired HP 1920) | bc:ea:fa:8a:e7:e9 | 192.168.1.3 | MGMT (LAN) |
 | latitude | 30:24:32:4f:1d:d4 | 192.168.1.99 | MGMT (LAN) |
 | pihole01 | d8:3a:dd:29:b9:06 | 192.168.10.10 | SERVERS |
 | pihole02 | b8:27:eb:d4:91:e6 | 192.168.10.11 | SERVERS |
