@@ -324,6 +324,8 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | Hostname | MAC | IP | Interface |
 |----------|-----|----|-----------|
 | aruba2530 | (switch MAC — check label) | 192.168.1.2 | MGMT (LAN) |
+| HPE (unidentified, probably retired HP 1920) | bc:ea:fa:8a:e7:e9 | 192.168.1.3 | MGMT (LAN) |
+| latitude | 30:24:32:4f:1d:d4 | 192.168.1.99 | MGMT (LAN) |
 | pihole01 | d8:3a:dd:29:b9:06 | 192.168.10.10 | SERVERS |
 | pihole02 | b8:27:eb:d4:91:e6 | 192.168.10.11 | SERVERS |
 | idrac-NAS01 | 10:98:36:b4:ab:3b | 192.168.10.19 | SERVERS |
@@ -335,7 +337,10 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | U6MainLevel | 0c:ea:14:81:bc:31 | 192.168.10.60 | SERVERS |
 | U6Basement | 0c:ea:14:81:5c:75 | 192.168.10.61 | SERVERS |
 | LBP162 (printer) | a0:c9:a0:32:3a:39 | 192.168.11.50 | WIFI_SECURE |
+| Ender3V3KE (3D printer) | fc:ee:11:06:dd:b9 | 192.168.11.51 | WIFI_SECURE |
 | homeassistant (HA Green) | 20:f8:3b:02:2e:85 | 192.168.21.21 | HomeAssist |
+| media-sconce-right (Tuya, no WAN) | c4:82:e1:29:68:e4 | 192.168.21.140 | HomeAssist |
+| media-sconce-left (Tuya, no WAN) | c4:82:e1:29:65:8c | 192.168.21.159 | HomeAssist |
 
 ---
 
