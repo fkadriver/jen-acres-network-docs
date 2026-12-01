@@ -318,15 +318,20 @@ Click **Save** → **Apply**
 
 **Navigation**: Services → Dnsmasq DNS & DHCP → Hosts
 
-Add a host entry for each device that needs a stable IP:
+Add a host entry for each device that needs a stable IP. Servers take the
+next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 
 | Hostname | MAC | IP | Interface |
 |----------|-----|----|-----------|
 | aruba2530 | (switch MAC — check label) | 192.168.1.2 | MGMT (LAN) |
 | pihole01 | d8:3a:dd:29:b9:06 | 192.168.10.10 | SERVERS |
 | pihole02 | b8:27:eb:d4:91:e6 | 192.168.10.11 | SERVERS |
-| nas01 | 78:45:c4:22:63:89 | 192.168.10.20 | SERVERS |
+| idrac-NAS01 | 10:98:36:b4:ab:3b | 192.168.10.19 | SERVERS |
+| nas01 (Dell T330) | 10:98:36:b4:ab:39 | 192.168.10.20 | SERVERS |
 | vm01 | d4:81:d7:5f:5d:dd | 192.168.10.21 | SERVERS |
+| log01 | 80:ee:73:e4:60:93 | 192.168.10.22 | SERVERS |
+| log01 (2nd NIC) | 80:ee:73:e4:60:92 | 192.168.10.23 | SERVERS |
+| sands-bak01 | c4:65:16:a8:18:5b | 192.168.10.24 | SERVERS |
 | U6MainLevel | 0c:ea:14:81:bc:31 | 192.168.10.60 | SERVERS |
 | U6Basement | 0c:ea:14:81:5c:75 | 192.168.10.61 | SERVERS |
 | LBP162 (printer) | a0:c9:a0:32:3a:39 | 192.168.11.50 | WIFI_SECURE |
