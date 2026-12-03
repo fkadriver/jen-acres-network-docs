@@ -108,8 +108,10 @@ the UPS `shutdown.return` (outlets off after 60 s, back on 120 s after mains ret
 Once mains is back it clears FSD by restarting NUT. OPNsense stays out of NUT
 (decided 2026-12-03): it's what everything needs to reconnect when power returns,
 it boots on AC by itself, and its root is ZFS (copy-on-write, so a hard power cut
-doesn't corrupt it). It keeps 100 config versions in `/conf/backup`, and an
-off-box copy goes in the private network repo's `configs/`. Rejected: keeping it as
+doesn't corrupt it). It keeps 100 config versions in `/conf/backup`. Off-box,
+nas01 pulls the full config nightly at 00:30 (nixos `opnsense-backup.nix`, kept in
+`/pool/opnsense-backups` when changed, off-site via IDrive), and manual snapshots go in
+the private network repo's `configs/`. Rejected: keeping it as
 a secondary. In test 2 its 15 s DEADTIME halted it first, which cut remote access to
 the rest of the closet mid-test and gained nothing. vm01 powers itself off at 5% of
 its own battery (upower) and boots on AC. This is also what keeps FSD visible to HA,
