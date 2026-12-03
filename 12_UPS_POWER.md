@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. Since 2026-12-03 the USB cable and NUT server are on **vm01** (moved back from nas01, where the driver kept going stale). vm01 is the upsmon primary and stays up on its laptop battery through the outage. nas01, log01, sands-bak01 and OPNsense are NUT clients, and HA reads it from vm01. Two power-down tests on 2026-12-03 both failed the same way: the CyberPower USB link drops mid-discharge (39%, then 28%), so the clients shut down early. In test 2 vm01 couldn't cut the outlets (config-path bug) and the UPS ran flat. Both bugs are fixed; a third test is next. The outlet layout is still to do.** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-12-03 the USB cable and NUT server are on **vm01** (moved back from nas01, where the driver kept going stale). vm01 is the upsmon primary and stays up on its laptop battery through the outage. nas01, log01 and sands-bak01 are NUT clients, and HA reads it from vm01. OPNsense isn't (since 2026-12-03): it rides the outage out and loses power when the outlets are cut. Two power-down tests on 2026-12-03 both failed the same way: the CyberPower USB link drops mid-discharge (39%, then 28%), so the clients shut down early. In test 2 vm01 couldn't cut the outlets (config-path bug) and the UPS ran flat. Both bugs are fixed; a third test is next. The outlet layout is still to do.** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -102,10 +102,16 @@ Trade-offs:
 into it (decided 2026-12-03). vm01 is a laptop. Its own battery (worn, about 9% of
 design capacity, roughly 20–30 min) keeps it up after the UPS cuts its outlets, so it
 can stay the upsmon primary for the whole outage. On low battery it raises FSD and
-the other hosts (nas01, log01, sands-bak01, OPNsense) shut down. vm01 doesn't:
+the other hosts (nas01, log01, sands-bak01) shut down. vm01 doesn't:
 `ups-endgame` waits until nas01 stops answering ping, adds a 60 s margin, and sends
 the UPS `shutdown.return` (outlets off after 60 s, back on 120 s after mains returns).
-Once mains is back it clears FSD by restarting NUT. vm01 powers itself off at 5% of
+Once mains is back it clears FSD by restarting NUT. OPNsense stays out of NUT
+(decided 2026-12-03): it's what everything needs to reconnect when power returns,
+it boots on AC by itself, and its root is ZFS (copy-on-write, so a hard power cut
+doesn't corrupt it). It keeps 100 config versions in `/conf/backup`, and an
+off-box copy goes in the private network repo's `configs/`. Rejected: keeping it as
+a secondary. In test 2 its 15 s DEADTIME halted it first, which cut remote access to
+the rest of the closet mid-test and gained nothing. vm01 powers itself off at 5% of
 its own battery (upower) and boots on AC. This is also what keeps FSD visible to HA,
 which shuts itself down on FSD while on battery. Rejected: the server on nas01, with
 nas01 shutting down last (the original plan, live 2026-11-30 to 12-03). Its USB link
@@ -225,8 +231,10 @@ homelab-community gold standard for USB/NUT monitoring.
       Fixes (nixos repo): `NUT_CONFPATH`/`NUT_STATEPATH` for `ups-endgame` (dry run of
       `upsdrvctl -t shutdown` now finds the config) and `TimeoutStopSec=5s` on upsdrv,
       so the watchdog's restart lands about 40 s after the error, well inside DEADTIME.
+      OPNsense taken out of NUT the same day (os-nut disabled, config backup
+      `config-manual-prenutdisable-*` in `/conf/backup` and in the parent repo's `configs/`).
       Expected for test 3: on-battery push. At low battery (10% / 5 min), FSD and a push as HA shuts
-      itself down. nas01, log01, sands-bak01 and OPNsense shut down; vm01 stays up and logs
+      itself down. nas01, log01 and sands-bak01 shut down (OPNsense stays up); vm01 stays up and logs
       `ups-endgame` (journal tag), the UPS cuts its outlets, and they come back when mains
       returns. Then nas01 and vm01 boot on their own (nas01 AC recovery On, applied 2026-12-03;
       vm01 Wake on AC to check), HA boots, and a "Closet power restored" push arrives.
