@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01, log01, sands-bak01 and OPNsense are NUT clients. HA reads it from nas01. The outlet layout is still to do. Power-down test 2026-12-03: every host shut down cleanly and came back, but a stale USB driver forced the shutdown at 39% charge (fix pending, see TODO).** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-12-03 the USB cable and NUT server are on **vm01** (moved back from nas01, where the driver kept going stale). vm01 is the upsmon primary and stays up on its laptop battery through the outage. nas01, log01, sands-bak01 and OPNsense are NUT clients, and HA reads it from vm01. The first power-down test (2026-12-03, still with nas01 as server) shut everything down cleanly but too early (39%); a retest with vm01 is next. The outlet layout is still to do.** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -98,10 +98,21 @@ Trade-offs:
   T-Mobile power adapters; only nas01's active-PFC PSU needs pure sine.
 - Replace the 450's battery if it's more than ~3 years old.
 
-**For either option:** run the NUT server on **nas01 itself**, with the UPS USB cable
-plugged into it, so its own shutdown never depends on the network. Other hosts (vm01,
-log01, sands-bak01, Home Assistant) connect to it as NUT clients over the core
-network, which stays powered as long as they are.
+**For either option:** run the NUT server on **vm01**, with the UPS USB cable plugged
+into it (decided 2026-12-03). vm01 is a laptop. Its own battery (worn, about 9% of
+design capacity, roughly 20–30 min) keeps it up after the UPS cuts its outlets, so it
+can stay the upsmon primary for the whole outage. On low battery it raises FSD and
+the other hosts (nas01, log01, sands-bak01, OPNsense) shut down. vm01 doesn't:
+`ups-endgame` waits until nas01 stops answering ping, adds a 60 s margin, and sends
+the UPS `shutdown.return` (outlets off after 60 s, back on 120 s after mains returns).
+Once mains is back it clears FSD by restarting NUT. vm01 powers itself off at 5% of
+its own battery (upower) and boots on AC. This is also what keeps FSD visible to HA,
+which shuts itself down on FSD while on battery. Rejected: the server on nas01, with
+nas01 shutting down last (the original plan, live 2026-11-30 to 12-03). Its USB link
+to the UPS went stale four times in three days, versus none in three days on vm01.
+upsd also stopped seconds after FSD, too fast for HA to see. And nas01 had to send
+kill-power as the last step of its own shutdown, so nothing was left to watch the
+outage or bring hosts back.
 
 Do **not** put the UPS or anything behind it on a switchable smart plug — see the power
 safety note in [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md).
@@ -161,9 +172,9 @@ homelab-community gold standard for USB/NUT monitoring.
       others, since the battery hadn't run flat.
       HA wasn't a NUT client and lost power without shutting down. Fixed on the HA side the same
       day (automation shuts the HA host down on FSD or on losing NUT while on battery; details in
-      the private homeassist repo). Still open: the two items below, then a retest that reaches
-      low battery.
-- [ ] <!-- todo: NUT early shutdown on stale driver --> Stop a stale driver from shutting the closet
+      the private homeassist repo). Then the NUT server moved back to vm01 (items below).
+      Still open: a retest with vm01 as server that runs down to low battery.
+- [x] Stop a stale driver from shutting the closet
       down early. upsmon's `DEADTIME` is the default 15 s, but `nut-driver-watchdog` only restarts
       `upsdrv` after 30 s stale, checked once a minute. On battery, upsmon declares the UPS dead and
       forces a shutdown before the watchdog can recover the driver (2026-12-03: stale 09:15:17,
@@ -173,7 +184,15 @@ homelab-community gold standard for USB/NUT monitoring.
       same day), so also try another USB cable or port. A network card isn't an option: the
       CP1500PFCLCD has no card slot. Getting one means a different UPS (e.g. CyberPower PR/OL
       series + RMCARD, or APC SMT + network card), which isn't worth it before fixing the timing.
-- [ ] <!-- todo: nas01 AC power recovery On --> Set nas01's BIOS AC power recovery to **On**
+      **Done 2026-12-03** (nixos `bd87610`). `DEADTIME 90` on the server, the NixOS clients and
+      sands-bak01 (OPNsense keeps its default of 15 s). The watchdog now checks every 15 s and
+      restarts the driver after 15 s stale. The USB cable and NUT server moved back to vm01, which
+      had no USB errors in its three days as server. Clients repointed to vm01
+      (`100.84.68.105`): nas01 and log01 via `nut-client.nix`, sands-bak01's `upsmon.conf` by
+      hand (`setup.sh` updated to match), OPNsense's os-nut `netclient` address in config.xml
+      (backup `config.xml.bak-20261203-nut`, then `configctl template reload OPNsense/Nut` and
+      `configctl nut restart`), and HA's NUT entry.
+- [x] Set nas01's BIOS AC power recovery to **On**
       (`racadm set BIOS.SysSecurity.AcPwrRcvry On`, applied by a BIOS job at the next reboot).
       It's `Last` (read 2026-12-03). After the test nas01 stayed off until its power button was
       pressed, because the OS had powered it off before the outlets were cut. With `On`, a
@@ -184,4 +203,12 @@ homelab-community gold standard for USB/NUT monitoring.
       turned off (`SYS1001`) and when PSU input returned (`PSU0800`). PSU input returns
       about 2 min after mains (`load.on.delay` 120 s), which dates the outage afterwards.
       Whether the battery ran flat shows in NUT's first `battery.charge` after boot
-      (42% on 2026-12-03).
+      (42% on 2026-12-03). **Done 2026-12-03:** set through racadm, BIOS job
+      `JID_963418889138`, applies at nas01's next reboot. vm01 boots on AC (set by Scott).
+      Still to check: log01 and sands-bak01.
+- [ ] <!-- todo: UPS retest with vm01 as NUT server --> Power-down test with vm01 as the NUT
+      server. Expect: on-battery push. At low battery (10% / 5 min), FSD and a push as HA shuts
+      itself down. nas01, log01, sands-bak01 and OPNsense shut down; vm01 stays up and logs
+      `ups-endgame` (journal tag), the UPS cuts its outlets, and they come back when mains
+      returns. Then nas01 boots on its own (AC recovery On; its first boot also applies the BIOS
+      job), HA boots, and a "Closet power restored" push arrives.
