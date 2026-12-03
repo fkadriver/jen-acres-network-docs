@@ -156,7 +156,9 @@ homelab-community gold standard for USB/NUT monitoring.
       was never reached. log01, vm01 and sands-bak01 shut down cleanly. OPNsense restarted too
       (up 09:19); its shutdown wasn't checked. nas01 synced ZFS and sent `shutdown.return`
       (off after 60 s, on 120 s after mains returns). Outlets were cut about 09:18:10, and
-      everything booted when they came back (iDRAC: PSU input back 09:21:03, nas01 up 09:22:43).
+      the outlets came back on (iDRAC: PSU input back 09:21:03). The hosts did **not** all boot by
+      themselves: Scott pressed the power buttons on nas01 (up 09:22:43), sands-bak01 and the
+      others, since the battery hadn't run flat.
       HA wasn't a NUT client and lost power without shutting down. Fixed on the HA side the same
       day (automation shuts the HA host down on FSD or on losing NUT while on battery; details in
       the private homeassist repo). Still open: the two items below, then a retest that reaches
@@ -173,9 +175,11 @@ homelab-community gold standard for USB/NUT monitoring.
       series + RMCARD, or APC SMT + network card), which isn't worth it before fixing the timing.
 - [ ] <!-- todo: nas01 AC power recovery On --> Set nas01's BIOS AC power recovery to **On**
       (`racadm set BIOS.SysSecurity.AcPwrRcvry On`, applied by a BIOS job at the next reboot).
-      It's `Last` (read 2026-12-03). nas01 did boot by itself after the test. Dell's `Last`
-      behaviour after an OS-initiated power-off is ambiguous, though, and with `On` a
-      kill-power cycle always brings it back. The iDRAC can't watch an outage (it's on the
+      It's `Last` (read 2026-12-03). After the test nas01 stayed off until its power button was
+      pressed, because the OS had powered it off before the outlets were cut. With `On`, a
+      kill-power cycle brings it back by itself. Check the same BIOS setting ("restore on AC
+      power loss") on vm01, log01 and sands-bak01. A host that stays off after an outage
+      needs someone at the closet. The iDRAC can't watch an outage (it's on the
       same UPS outlets and goes dark with nas01), but its Lifecycle log records when nas01
       turned off (`SYS1001`) and when PSU input returned (`PSU0800`). PSU input returns
       about 2 min after mains (`load.on.delay` 120 s), which dates the outage afterwards.
