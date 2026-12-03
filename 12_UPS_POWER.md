@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01, log01, sands-bak01 and OPNsense are NUT clients. HA reads it from nas01. The outlet layout is still to do.** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-11-30 the USB cable and NUT server are on nas01 (upsmon primary, kill-power on); vm01, log01, sands-bak01 and OPNsense are NUT clients. HA reads it from nas01. The outlet layout is still to do. Power-down test 2026-12-03: every host shut down cleanly and came back, but a stale USB driver forced the shutdown at 39% charge (fix pending, see TODO).** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -148,5 +148,36 @@ homelab-community gold standard for USB/NUT monitoring.
       stale after a USB I/O error (14:55 during a rebuild, 15:19 around a closet power event), so
       nas01 runs `nut-driver-watchdog` (every minute; restarts `upsdrv` after 30 s stale, logs as
       `nut-watchdog`); tested by stopping the driver, recovered in 40 s.
-- [ ] Confirm "on battery" / low-battery signal reaches Home Assistant and triggers a
-      graceful nas01 shutdown on extended outage
+- [~] Confirm "on battery" / low-battery signal reaches Home Assistant and triggers a
+      graceful nas01 shutdown on extended outage. **Power-down test 2026-12-03** (UPS unplugged
+      09:03 CST, left to run down): every host saw on battery, and HA pushed it. nas01's driver hit
+      a USB I/O error at 09:14:59, and upsmon treated on battery plus lost contact as critical,
+      forcing a shutdown at 09:15:36 at **39% charge, about 18 min of runtime left**. Low battery
+      was never reached. log01, vm01 and sands-bak01 shut down cleanly. OPNsense restarted too
+      (up 09:19); its shutdown wasn't checked. nas01 synced ZFS and sent `shutdown.return`
+      (off after 60 s, on 120 s after mains returns). Outlets were cut about 09:18:10, and
+      everything booted when they came back (iDRAC: PSU input back 09:21:03, nas01 up 09:22:43).
+      HA wasn't a NUT client and lost power without shutting down. Fixed on the HA side the same
+      day (automation shuts the HA host down on FSD or on losing NUT while on battery; details in
+      the private homeassist repo). Still open: the two items below, then a retest that reaches
+      low battery.
+- [ ] <!-- todo: NUT early shutdown on stale driver --> Stop a stale driver from shutting the closet
+      down early. upsmon's `DEADTIME` is the default 15 s, but `nut-driver-watchdog` only restarts
+      `upsdrv` after 30 s stale, checked once a minute. On battery, upsmon declares the UPS dead and
+      forces a shutdown before the watchdog can recover the driver (2026-12-03: stale 09:15:17,
+      FSD 09:15:36). Options: raise `DEADTIME` (e.g. 120 s) on nas01 and the secondaries, or make
+      the watchdog fast enough to beat it (every 10 s, restart after 15 s). The USB I/O errors are
+      recurring (2026-11-30 ×2, 2026-12-03 09:14:59, and HA lost NUT again from 11:14 to 11:17 the
+      same day), so also try another USB cable or port. A network card isn't an option: the
+      CP1500PFCLCD has no card slot. Getting one means a different UPS (e.g. CyberPower PR/OL
+      series + RMCARD, or APC SMT + network card), which isn't worth it before fixing the timing.
+- [ ] <!-- todo: nas01 AC power recovery On --> Set nas01's BIOS AC power recovery to **On**
+      (`racadm set BIOS.SysSecurity.AcPwrRcvry On`, applied by a BIOS job at the next reboot).
+      It's `Last` (read 2026-12-03). nas01 did boot by itself after the test. Dell's `Last`
+      behaviour after an OS-initiated power-off is ambiguous, though, and with `On` a
+      kill-power cycle always brings it back. The iDRAC can't watch an outage (it's on the
+      same UPS outlets and goes dark with nas01), but its Lifecycle log records when nas01
+      turned off (`SYS1001`) and when PSU input returned (`PSU0800`). PSU input returns
+      about 2 min after mains (`load.on.delay` 120 s), which dates the outage afterwards.
+      Whether the battery ran flat shows in NUT's first `battery.charge` after boot
+      (42% on 2026-12-03).
