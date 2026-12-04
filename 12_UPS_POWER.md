@@ -245,3 +245,23 @@ homelab-community gold standard for USB/NUT monitoring.
       `ups-endgame` (journal tag), the UPS cuts its outlets, and they come back when mains
       returns. Then nas01 and vm01 boot on their own (nas01 AC recovery On, applied 2026-12-03;
       vm01 Wake on AC to check), HA boots, and a "Closet power restored" push arrives.
+      **Test 3, 2026-12-04** (unplugged 08:17:52 CST): mostly passed. All three pushes arrived
+      (on battery 08:18:29, under 10 min, low battery), and there was no USB error. LB at
+      08:42:35 (11%, 279 s), FSD 08:42:37. log01 and sands-bak01 shut down at once, nas01 by
+      08:44:16. `ups-endgame` saw nas01 quiet at 08:44:45, and the outlet cut worked
+      (`shutdown.return` accepted 08:45:47). Mains was plugged back in at 08:44:50, before the
+      cut, which showed the outlets cycle anyway; that's what boots the hosts that powered
+      off. Outlets off about 08:46:47, back about 08:47:50. log01 booted 08:48:31,
+      sands-bak01 08:48:19, nas01 by itself at 08:52:22 (AC recovery On works). HA and
+      OPNsense came back, and "Closet power restored" arrived at 09:02:36. It was late
+      because vm01 was rebooted by hand at 08:55 (looking for Wake on AC, not found yet) and
+      HA reads NUT from it. Two problems:
+      1. The endgame restarted upsmon at 08:47:43 while the outlets were off. The UPS reported
+         OB, then its USB device vanished ("No matching HID UPS found"). 90 s later upsmon set
+         FSD again (08:49:39) and re-ran the endgame, whose outlet cut then failed for lack of a
+         driver. No host acted on the second FSD, but only because of timing. Fixed the same
+         day: upsmon stays stopped from the cut until the UPS has read OL for 2 min, and upsd is
+         restarted (clearing FSD) once the outlets are off.
+      2. sands-bak01 powered off at 08:42:40 and turned itself back on 44 s later, still on
+         battery, then shut down again on FSD at 08:45:58. Its BIOS power-on settings
+         (wake-on-LAN, power-on after shutdown) need checking.
