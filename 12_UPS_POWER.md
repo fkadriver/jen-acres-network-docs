@@ -113,8 +113,11 @@ nas01 pulls the full config nightly at 00:30 (nixos `opnsense-backup.nix`, kept 
 `/pool/opnsense-backups` when changed, off-site via IDrive), and manual snapshots go in
 the private network repo's `configs/`. Rejected: keeping it as
 a secondary. In test 2 its 15 s DEADTIME halted it first, which cut remote access to
-the rest of the closet mid-test and gained nothing. vm01 powers itself off at 5% of
-its own battery (upower) and boots on AC. HA (the Green) and OPNsense don't shut
+the rest of the closet mid-test and gained nothing. vm01 never powers itself off
+(decided 2026-12-04): in a long outage it runs until its own battery is flat. Its BIOS
+has no power-on-AC option, so a clean poweroff would leave it off, but a laptop whose
+battery died starts again when AC returns, and it then sends Wake-on-LAN to log01 and
+sands-bak01 (upower's poweroff at 5% was removed for this). HA (the Green) and OPNsense don't shut
 down: they lose power when the outlets are cut and boot when they return (decided
 2026-12-03; HA's FSD shutdown lasted one test). Once mains is back, `ups-endgame`
 clears FSD after 15 s, before the outlets return at 120 s, so a fast-booting client
