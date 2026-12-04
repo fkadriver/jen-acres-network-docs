@@ -265,3 +265,10 @@ homelab-community gold standard for USB/NUT monitoring.
       2. sands-bak01 powered off at 08:42:40 and turned itself back on 44 s later, still on
          battery, then shut down again on FSD at 08:45:58. Its BIOS power-on settings
          (wake-on-LAN, power-on after shutdown) need checking.
+      Also added 2026-12-04, as a fallback for when the outlets don't cycle (test 2, and the
+      failed second cut in test 3): after 2 min steady on mains, `ups-endgame` sends three rounds
+      of Wake-on-LAN magic packets from vm01 to log01 and sands-bak01 (nixos `wakeAfter`). log01
+      has WoL on in NixOS (takes effect at its next boot); sands-bak01's OS already had
+      `Wake-on: g`. Both still need WoL enabled in the BIOS (log01: Wake on LAN/PME, ErP off;
+      sands-bak01: S5 Wake on LAN on, S5 Maximum Power Savings off). nas01 doesn't need it:
+      it boots on AC and has the iDRAC.
