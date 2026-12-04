@@ -114,8 +114,11 @@ nas01 pulls the full config nightly at 00:30 (nixos `opnsense-backup.nix`, kept 
 the private network repo's `configs/`. Rejected: keeping it as
 a secondary. In test 2 its 15 s DEADTIME halted it first, which cut remote access to
 the rest of the closet mid-test and gained nothing. vm01 powers itself off at 5% of
-its own battery (upower) and boots on AC. This is also what keeps FSD visible to HA,
-which shuts itself down on FSD while on battery. Rejected: the server on nas01, with
+its own battery (upower) and boots on AC. HA (the Green) and OPNsense don't shut
+down: they lose power when the outlets are cut and boot when they return (decided
+2026-12-03; HA's FSD shutdown lasted one test). Once mains is back, `ups-endgame`
+clears FSD after 15 s, before the outlets return at 120 s, so a fast-booting client
+doesn't see FSD and shut down again. Rejected: the server on nas01, with
 nas01 shutting down last (the original plan, live 2026-11-30 to 12-03). Its USB link
 to the UPS went stale four times in three days, versus none in three days on vm01.
 upsd also stopped seconds after FSD, too fast for HA to see. And nas01 had to send
@@ -235,8 +238,10 @@ homelab-community gold standard for USB/NUT monitoring.
       so the watchdog's restart lands about 40 s after the error, well inside DEADTIME.
       OPNsense taken out of NUT the same day (os-nut disabled, config backup
       `config-manual-prenutdisable-*` in `/conf/backup` and in the parent repo's `configs/`).
-      Expected for test 3: on-battery push. At low battery (10% / 5 min), FSD and a push as HA shuts
-      itself down. nas01, log01 and sands-bak01 shut down (OPNsense stays up); vm01 stays up and logs
+      Later the same day: HA no longer shuts itself down, its "on battery" push now survives an HA
+      restart, and FSD clears 15 s after mains returns (was 180 s, longer than the 120 s outlet
+      delay). Expected for test 3: on-battery push, then the low-battery push at 10% / 5 min. On
+      FSD, nas01, log01 and sands-bak01 shut down (OPNsense and HA stay up); vm01 stays up and logs
       `ups-endgame` (journal tag), the UPS cuts its outlets, and they come back when mains
       returns. Then nas01 and vm01 boot on their own (nas01 AC recovery On, applied 2026-12-03;
       vm01 Wake on AC to check), HA boots, and a "Closet power restored" push arrives.
