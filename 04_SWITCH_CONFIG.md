@@ -38,8 +38,7 @@ the port name set on the switch; ⚠ marks a name that doesn't match what's plug
 | 14 | U6MainLevel AP (PoE+) | U6MainLevel | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
 | 15-20 | Available | — | down | — | — |
 | 21 | ha01 (Home Assistant Green) | ⚠ HomeAssitGreen (typo, old name) | 1G | Access | VLAN 21 |
-| 22 | Available | — | down | — | — |
-| 23 | Nothing connected | DSL-Modem | down | Access | VLAN 30 |
+| 22-23 | Available (23 was the DSL modem, removed; name and VLAN 30 to be cleared) | — | down | — | — |
 | 24 | Management Laptop | Mgmt-Laptop | down | Access | VLAN 1 |
 | 25 | NetGear GS310TP (SFP uplink; LLDP sees its port g10) | NetGear-Trunk | 1G | Trunk | Native VLAN 30 |
 | 26 | **DEAD** (SFP port failed) | — | — | — | — |
