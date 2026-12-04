@@ -337,7 +337,7 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | U6Basement | 0c:ea:14:81:5c:75 | 192.168.10.61 | SERVERS |
 | LBP162 (printer) | a0:c9:a0:32:3a:39 | 192.168.11.50 | WIFI_SECURE |
 | Ender3V3KE (3D printer) | fc:ee:11:06:dd:b9 | 192.168.11.51 | WIFI_SECURE |
-| homeassistant (HA Green) | 20:f8:3b:02:2e:85 | 192.168.21.21 | HomeAssist |
+| ha01 (HA Green, was homeassistant) | 20:f8:3b:02:2e:85 | 192.168.21.21 | HomeAssist |
 | media-sconce-right (Tuya, no WAN) | c4:82:e1:29:68:e4 | 192.168.21.140 | HomeAssist |
 | media-sconce-left (Tuya, no WAN) | c4:82:e1:29:65:8c | 192.168.21.159 | HomeAssist |
 
