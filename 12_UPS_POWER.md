@@ -275,3 +275,10 @@ homelab-community gold standard for USB/NUT monitoring.
       `Wake-on: g`. Both still need WoL enabled in the BIOS (log01: Wake on LAN/PME, ErP off;
       sands-bak01: S5 Wake on LAN on, S5 Maximum Power Savings off). nas01 doesn't need it:
       it boots on AC and has the iDRAC.
+      **sands-bak01 BIOS set 2026-12-04** (HP ProDesk 600 G4 DM, Q22 02.06.03): After Power
+      Loss = Power On, S5 Maximum Power Savings off, S5 Wake on LAN = Boot to Hard Drive.
+      Tested the same day: a clean poweroff stayed off for 60 s (no repeat of the self
+      power-on above). One subnet-broadcast packet to port 9 didn't wake it; a batch of subnet
+      and 255.255.255.255 broadcasts on ports 9 and 7 did, booting it within 30 s. Which variant
+      it needs wasn't isolated, so `ups-endgame` now sends all four every round. The
+      After Power Loss setting is untested until the next UPS test.
