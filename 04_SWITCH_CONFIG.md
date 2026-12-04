@@ -8,7 +8,7 @@
 | Part Number | J9773A |
 | Ports | 24x GE RJ45 (all PoE+) + 2x SFP uplinks (ports 25-26) |
 | PoE Standard | 802.3af/at (PoE+), 195W total |
-| Management | Web UI + CLI (SSH/Telnet/Console) |
+| Management | Web UI + CLI (SSH/Console) |
 | Management IP | 192.168.1.2 (VLAN 1) |
 | Default IP | 192.168.0.1 (check label) |
 | Firmware | YA.16.11.0029 (Feb 2026) |
