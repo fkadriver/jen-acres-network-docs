@@ -18,22 +18,34 @@
 
 ## Port Assignments
 
-| Port | Device | Mode | VLAN |
-|------|--------|------|------|
-| 1 | Router (em1) | Trunk | Native VLAN 1; Tagged 10, 11, 20, 21, 30, 250 |
-| 2 | NAS01 | Access | VLAN 10 |
-| 3 | Pi-hole Primary | Access | VLAN 10 |
-| 4 | VM01 | Access | VLAN 10 |
-| 5 | Pi-hole Backup | Access | VLAN 10 |
-| 6 | Available | — | — |
-| 7 | NAS01 iDRAC (Dell T330, `idrac-NAS01.local`, 192.168.10.19) | Access | VLAN 10 |
-| 8-12 | Available | — | — |
-| 13 | U6Basement AP (PoE+) | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
-| 14 | U6MainLevel AP (PoE+) | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
-| 15-23 | Available | — | — |
-| 24 | Management Laptop | Access | VLAN 1 |
-| 25 | NetGear GS310TP (SFP uplink) | Trunk | Native VLAN 30 |
-| 26 | **DEAD** (SFP port failed) | — | — |
+Checked against the live switch on 2026-12-04, after the closet power recabling, over
+read-only SNMP: each port's learned MAC addresses matched to the DHCP reservations in
+[03_VLAN_CONFIG.md](03_VLAN_CONFIG.md), plus port name, link and PVID. "Switch name" is
+the port name set on the switch; ⚠ marks a name that doesn't match what's plugged in.
+
+| Port | Device (verified by MAC) | Switch name | Link | Mode | VLAN |
+|------|--------|------|------|------|------|
+| 1 | Router (em1) | Router-em1 | 1G | Trunk | Native VLAN 1; Tagged 10, 11, 20, 21, 30, 250 |
+| 2 | nas01 (Dell T330) | NAS01 | 1G | Access | VLAN 10 |
+| 3 | **pihole02** (backup, Pi 3) | ⚠ Pihole-Primary | 100M | Access | VLAN 10 |
+| 4 | vm01 | VM01 | 1G | Access | VLAN 10 |
+| 5 | **pihole01** (primary, Pi 4) | ⚠ Pihole-Backup | 1G | Access | VLAN 10 |
+| 6 | log01 (eno1) | log01 | 1G | Access | VLAN 10 |
+| 7 | nas01 iDRAC (192.168.10.19) | iDRAC(NAS01) | 1G | Access | VLAN 10 |
+| 8-11 | Available | — | down | — | — |
+| 12 | sands-bak01 | ⚠ (none) | 1G | Access | VLAN 10 |
+| 13 | U6Basement AP (PoE+) | U6Basement | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
+| 14 | U6MainLevel AP (PoE+) | U6MainLevel | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
+| 15-20 | Available | — | down | — | — |
+| 21 | ha01 (Home Assistant Green) | ⚠ HomeAssitGreen (typo, old name) | 1G | Access | VLAN 21 |
+| 22 | Available | — | down | — | — |
+| 23 | Nothing connected | DSL-Modem | down | Access | VLAN 30 |
+| 24 | Management Laptop | Mgmt-Laptop | down | Access | VLAN 1 |
+| 25 | NetGear GS310TP (SFP uplink; LLDP sees its port g10) | NetGear-Trunk | 1G | Trunk | Native VLAN 30 |
+| 26 | **DEAD** (SFP port failed) | — | — | — | — |
+
+pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit. log01's second NIC
+(192.168.10.23) isn't cabled.
 
 ---
 
