@@ -275,7 +275,9 @@ Click **Save** → **Apply**
 - **Interface**: GUEST | **Start**: 192.168.20.100 | **End**: 192.168.20.250 | **Lease**: 7200
 
 #### HomeAssist (VLAN 21)
-- **Interface**: HomeAssist | **Start**: 192.168.21.40 | **End**: 192.168.21.254 | **Lease**: 86400
+- **Interface**: HomeAssist | **Start**: 192.168.21.40 | **End**: 192.168.21.254 | **Lease**: 86400 | **Domain**: iot.internal
+  (domain was `iot.lan` until 2026-12-06; DHCP clients resolve as `<name>.iot.internal`
+  through Pi-hole, which forwards that domain to Dnsmasq on 5353)
   (was .100-.250 until 2026-12-06; see the HomeAssist address plan under Step 4)
 
 #### Cailin (VLAN 30)

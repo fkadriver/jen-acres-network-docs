@@ -53,7 +53,7 @@ and deployed with `./scripts/deploy-piholes.sh` from latitude or vm01:
 - DNS listening mode (`ALL` — required for cross-VLAN access)
 - Upstream DNS: **Quad9** (`9.9.9.9`, `149.112.112.112`) with DNSSEC enabled
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
-- Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24
+- Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; VLAN 21's entry also forwards `iot.internal` (DHCP client names) to OPNsense (2026-12-06)
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
 - Tailscale + `tailscale serve` (exposes web UI at `https://pihole0x.<tailnet>.ts.net`)
 - Web UI password from Bitwarden via sops-nix (`pihole-set-password.service`)
