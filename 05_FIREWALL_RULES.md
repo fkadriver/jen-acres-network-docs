@@ -606,6 +606,23 @@ routed by a rule placed **above** the HomeAssist allow rule:
 
 Device details live in the private homeassist repo (`docs/MEDIA_ROOM.md`).
 
+**HomeAssist zones (2026-12-06).** HomeAssist is split into /27 address zones
+([03_VLAN_CONFIG.md](03_VLAN_CONFIG.md), Step 4), one network alias each:
+`IoT_Infra` 192.168.21.0/27, `IoT_Cameras` .32/27, `IoT_Internet` .64/27, `IoT_Local`
+.128/25. HomeAssist interface rules, in order:
+
+| Seq | Action | Source | Destination | Purpose |
+|-----|--------|--------|-------------|---------|
+| 2250 | Block | `Media_Sconces_No_WAN` | any | old sconce block (to remove) |
+| 2260 | Pass | `IoT_Infra` | any | servers and proxies |
+| 2270 | Pass | `IoT_Cameras` | any | doorbells, chimes, cameras |
+| 2280 | Pass | `IoT_Internet` | any | TV, Rokus, Roomba |
+| 2300 | Pass | HomeAssist net | any | old allow-all (to remove once devices have moved) |
+
+Without 2300, `IoT_Local` (the DHCP pool, so every new device) matches no pass rule and
+gets only DNS to Pi-hole (floating rule 5) plus traffic inside the VLAN. The isolation
+floating rules still apply above all of these.
+
 ---
 
 ## Step 5: Verify NAT/Outbound Rules

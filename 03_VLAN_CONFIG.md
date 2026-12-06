@@ -17,7 +17,7 @@
 | 192.168.10.0/24 | SERVERS | em1 (VLAN 10) | Server Infrastructure | Secure_Net | 192.168.10.1 | 10.100-10.250 |
 | 192.168.11.0/24 | WIFI_SECURE | em1 (VLAN 11) | Wireless Secured | Secure_Net | 192.168.11.1 | 11.100-11.250 |
 | 192.168.20.0/24 | GUEST | em1 (VLAN 20) | Guest Access | Unsecure_Net | 192.168.20.1 | 20.100-20.250 |
-| 192.168.21.0/24 | HomeAssist | em1 (VLAN 21) | HomeAssist/IoT | Unsecure_Net | 192.168.21.1 | 21.40-21.254 |
+| 192.168.21.0/24 | HomeAssist | em1 (VLAN 21) | HomeAssist/IoT | Unsecure_Net | 192.168.21.1 | 21.129-21.254 |
 | 192.168.30.0/24 | Cailin | em1 (VLAN 30) | Personal (Cailin) | Unsecure_Net | 192.168.30.1 | 30.100-30.250 |
 | 192.168.250.0/24 | DMZ | em1 (VLAN 250) | DMZ — router-managed, internet DNS, no internal access | — | 192.168.250.1 | 250.100-250.250 |
 | 192.168.99.0/29 | MGMT_Only | em3 (isolated) | Break-glass emergency | — | 192.168.99.1 | 99.2-99.6 |
@@ -275,10 +275,11 @@ Click **Save** → **Apply**
 - **Interface**: GUEST | **Start**: 192.168.20.100 | **End**: 192.168.20.250 | **Lease**: 7200
 
 #### HomeAssist (VLAN 21)
-- **Interface**: HomeAssist | **Start**: 192.168.21.40 | **End**: 192.168.21.254 | **Lease**: 86400 | **Domain**: iot.internal
+- **Interface**: HomeAssist | **Start**: 192.168.21.129 | **End**: 192.168.21.254 | **Lease**: 86400 | **Domain**: iot.internal
   (domain was `iot.lan` until 2026-12-06; DHCP clients resolve as `<name>.iot.internal`
   through Pi-hole, which forwards that domain to Dnsmasq on 5353)
-  (was .100-.250 until 2026-12-06; see the HomeAssist address plan under Step 4)
+  (was .100-.250, then .40-.254, until 2026-12-06: the pool is now the local-only zone,
+  see the HomeAssist zones under Step 4)
 
 #### Cailin (VLAN 30)
 - **Interface**: Cailin | **Start**: 192.168.30.100 | **End**: 192.168.30.250 | **Lease**: 86400
@@ -345,43 +346,55 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | media-sconce-left (Tuya, no WAN) | c4:82:e1:29:65:8c | 192.168.21.159 | HomeAssist |
 | office-ble-proxy (ESPHome) | b8:7b:4d:18:eb:e8 | 192.168.21.30 | HomeAssist |
 | garage-ble-proxy (ESPHome) | 90:64:9b:aa:5a:24 | 192.168.21.31 | HomeAssist |
+| *(other HomeAssist reservations)* | | see the zones table below | HomeAssist |
 
-**HomeAssist (VLAN 21) address plan** (2026-12-06). Only infrastructure gets a
-reservation: things other devices connect through or to. Everything else (lights,
-vacuum, TVs, doorbells) stays on plain DHCP.
+**HomeAssist (VLAN 21) zones** (2026-12-06). One VLAN, split into /27 address zones
+so the firewall can treat each group differently (aliases and rules in
+[05_FIREWALL_RULES.md](05_FIREWALL_RULES.md)). The zones only govern traffic that
+crosses OPNsense (internet, other VLANs); devices inside the VLAN still reach each
+other directly, which the lights need in order to reach Home Assistant.
 
-| Range | Use |
-|-------|-----|
-| .1 | Gateway (OPNsense) |
-| .2-.19 | Spare, for a future fixed-address group |
-| .20-.29 | Servers (ha01 = .21) |
-| .30-.39 | Proxies (BLE proxies .30, .31) |
-| .40-.254 | DHCP pool |
+| Zone | Range | Alias | Internet | Members |
+|------|-------|-------|----------|---------|
+| Infra | .0/27 (.1-.31) | `IoT_Infra` | yes | gateway .1, servers .2x (ha01 .21), proxies .24-.31 (BLE proxies .30, .31) |
+| Cameras | .32/27 (.33-.62) | `IoT_Cameras` | yes | doorbells, chimes, Blink |
+| Internet | .64/27 (.65-.94) | `IoT_Internet` | yes | TV, Rokus, Roomba |
+| (spare) | .96/27 | | | |
+| Local | .128/25 (.129-.254) | `IoT_Local` | no (DNS to Pi-hole only) | lights, and every new or unknown device |
 
-**Names without reservations** (2026-12-06): plain-DHCP devices get a Dnsmasq host
-entry with only a MAC and a hostname, no IP (`dhcp-host=<mac>,<name>`). They keep
-taking any pool address but always resolve as `<name>.iot.internal`, forward and
-reverse, through Pi-hole. Use these names, not IPs, when configuring integrations.
+Dnsmasq ranges can't pick a pool from a MAC tag, so a device is put in the Infra,
+Cameras or Internet zone with a reservation. Everything else stays on plain DHCP in
+the pool, which *is* the Local zone: a new device gets no internet until it's given a
+reservation in a zone. Plain-DHCP devices still get a name-only host entry (MAC and
+hostname, no IP: `dhcp-host=<mac>,<name>`), so every device resolves as
+`<name>.iot.internal`, forward and reverse, through Pi-hole. Configure integrations by
+name, not IP.
 
-| Name | MAC | Device |
-|------|-----|--------|
-| roomba | 4c:b9:ea:83:f5:5c | iRobot Roomba j5, living room |
-| office-desk-light | 34:13:43:c3:87:d0 | Cync bulb, office |
-| office-desk-lamp | 34:13:43:35:3b:6b | Cync bulb, office |
-| closet-light | 34:13:43:31:9c:59 | Cync bulb, network closet |
-| back-door-doorbell | 98:03:8e:97:19:28 | Tapo D210 doorbell |
-| garage-doorbell | 98:03:8e:97:1a:b3 | Tapo D210 doorbell |
-| office-chime | 3c:6a:d2:82:e4:0d | Tapo D100C chime |
-| dining-room-chime | 3c:6a:d2:82:e4:8d | Tapo D100C chime |
-| media-room-roku | 54:4e:f0:34:21:e8 | Roku, media room |
-| master-bedroom-roku | 10:59:32:4a:44:4a | Roku Express |
-| living-room-tv | 7c:64:56:16:7e:03 | Samsung UN65MU6300 |
-| blink-sync-module | 74:ab:93:a3:10:e9 | Blink Sync Module |
-| blink-camera-1 | f4:b8:5e:37:03:5a | Blink camera (which one not yet matched) |
-| blink-camera-2 | f4:b8:5e:5c:57:f9 | Blink camera (which one not yet matched) |
+| Name | MAC | IP | Zone | Device |
+|------|-----|----|------|--------|
+| ha01 | 20:f8:3b:02:2e:85 | .21 | Infra | Home Assistant Green |
+| office-ble-proxy | b8:7b:4d:18:eb:e8 | .30 | Infra | ESPHome BLE proxy |
+| garage-ble-proxy | 90:64:9b:aa:5a:24 | .31 | Infra | ESPHome BLE proxy |
+| back-door-doorbell | 98:03:8e:97:19:28 | .33 | Cameras | Tapo D210 doorbell |
+| garage-doorbell | 98:03:8e:97:1a:b3 | .34 | Cameras | Tapo D210 doorbell |
+| office-chime | 3c:6a:d2:82:e4:0d | .40 | Cameras | Tapo D100C chime |
+| dining-room-chime | 3c:6a:d2:82:e4:8d | .41 | Cameras | Tapo D100C chime |
+| blink-sync-module | 74:ab:93:a3:10:e9 | .50 | Cameras | Blink Sync Module |
+| blink-camera-1 | f4:b8:5e:37:03:5a | .51 | Cameras | Blink camera (which one not yet matched) |
+| blink-camera-2 | f4:b8:5e:5c:57:f9 | .52 | Cameras | Blink camera (which one not yet matched) |
+| living-room-tv | 7c:64:56:16:7e:03 | .65 | Internet | Samsung UN65MU6300 |
+| media-room-roku | 54:4e:f0:34:21:e8 | .66 | Internet | Roku, media room |
+| master-bedroom-roku | 10:59:32:4a:44:4a | .67 | Internet | Roku Express |
+| roomba | 4c:b9:ea:83:f5:5c | .70 | Internet | iRobot Roomba j5 |
+| office-desk-light | 34:13:43:c3:87:d0 | pool | Local | Cync bulb |
+| office-desk-lamp | 34:13:43:35:3b:6b | pool | Local | Cync bulb |
+| closet-light | 34:13:43:31:9c:59 | pool | Local | Cync bulb |
+| media-sconce-left | c4:82:e1:29:65:8c | .159 (to drop) | Local | Tuya bulb |
+| media-sconce-right | c4:82:e1:29:68:e4 | .140 (to drop) | Local | Tuya bulb |
 
-The two sconce reservations predate this plan. They stay until HA reaches the bulbs
-by name and their no-internet rule no longer depends on a fixed IP.
+The sconce reservations, the `Media_Sconces_No_WAN` alias and its block rule predate
+the zones and go once the HomeAssist allow-all rule is removed (the Local zone then
+blocks them anyway).
 
 ---
 
