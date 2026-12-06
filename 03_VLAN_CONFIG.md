@@ -17,7 +17,7 @@
 | 192.168.10.0/24 | SERVERS | em1 (VLAN 10) | Server Infrastructure | Secure_Net | 192.168.10.1 | 10.100-10.250 |
 | 192.168.11.0/24 | WIFI_SECURE | em1 (VLAN 11) | Wireless Secured | Secure_Net | 192.168.11.1 | 11.100-11.250 |
 | 192.168.20.0/24 | GUEST | em1 (VLAN 20) | Guest Access | Unsecure_Net | 192.168.20.1 | 20.100-20.250 |
-| 192.168.21.0/24 | HomeAssist | em1 (VLAN 21) | HomeAssist/IoT | Unsecure_Net | 192.168.21.1 | 21.100-21.250 |
+| 192.168.21.0/24 | HomeAssist | em1 (VLAN 21) | HomeAssist/IoT | Unsecure_Net | 192.168.21.1 | 21.40-21.254 |
 | 192.168.30.0/24 | Cailin | em1 (VLAN 30) | Personal (Cailin) | Unsecure_Net | 192.168.30.1 | 30.100-30.250 |
 | 192.168.250.0/24 | DMZ | em1 (VLAN 250) | DMZ — router-managed, internet DNS, no internal access | — | 192.168.250.1 | 250.100-250.250 |
 | 192.168.99.0/29 | MGMT_Only | em3 (isolated) | Break-glass emergency | — | 192.168.99.1 | 99.2-99.6 |
@@ -275,7 +275,8 @@ Click **Save** → **Apply**
 - **Interface**: GUEST | **Start**: 192.168.20.100 | **End**: 192.168.20.250 | **Lease**: 7200
 
 #### HomeAssist (VLAN 21)
-- **Interface**: HomeAssist | **Start**: 192.168.21.100 | **End**: 192.168.21.250 | **Lease**: 86400
+- **Interface**: HomeAssist | **Start**: 192.168.21.40 | **End**: 192.168.21.254 | **Lease**: 86400
+  (was .100-.250 until 2026-12-06; see the HomeAssist address plan under Step 4)
 
 #### Cailin (VLAN 30)
 - **Interface**: Cailin | **Start**: 192.168.30.100 | **End**: 192.168.30.250 | **Lease**: 86400
@@ -340,6 +341,23 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | ha01 (HA Green, was homeassistant) | 20:f8:3b:02:2e:85 | 192.168.21.21 | HomeAssist |
 | media-sconce-right (Tuya, no WAN) | c4:82:e1:29:68:e4 | 192.168.21.140 | HomeAssist |
 | media-sconce-left (Tuya, no WAN) | c4:82:e1:29:65:8c | 192.168.21.159 | HomeAssist |
+| office-ble-proxy (ESPHome) | b8:7b:4d:18:eb:e8 | 192.168.21.30 | HomeAssist |
+| garage-ble-proxy (ESPHome) | 90:64:9b:aa:5a:24 | 192.168.21.31 | HomeAssist |
+
+**HomeAssist (VLAN 21) address plan** (2026-12-06). Only infrastructure gets a
+reservation: things other devices connect through or to. Everything else (lights,
+vacuum, TVs, doorbells) stays on plain DHCP.
+
+| Range | Use |
+|-------|-----|
+| .1 | Gateway (OPNsense) |
+| .2-.19 | Spare, for a future fixed-address group |
+| .20-.29 | Servers (ha01 = .21) |
+| .30-.39 | Proxies (BLE proxies .30, .31) |
+| .40-.254 | DHCP pool |
+
+The two sconce reservations predate this plan. They stay until HA reaches the bulbs
+by name and their no-internet rule no longer depends on a fixed IP.
 
 ---
 
