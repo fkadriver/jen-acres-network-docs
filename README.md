@@ -93,6 +93,7 @@ Complete network configuration for x86 quad-port router running **OPNsense 26.7.
 10. **Starlink WAN + T-Mobile cellular backup** → [docs/10_STARLINK_MULTIWAN.md](docs/10_STARLINK_MULTIWAN.md)
 11. **Closet cooling** → moved to the private [`homeassist`](https://github.com/fkadriver/homeassist/blob/main/docs/CLOSET_COOLING.md) repo ([stub](docs/11_CLOSET_COOLING.md))
 12. **UPS / power protection (planned)** → [docs/12_UPS_POWER.md](docs/12_UPS_POWER.md)
+13. **Firewall ruleset (live reference)** → [docs/13_FIREWALL_RULESET.md](docs/13_FIREWALL_RULESET.md)
 13. **Home Assistant / IoT network** → moved to the private [`homeassist`](https://github.com/fkadriver/homeassist) repo
 
 ## Repository Structure
@@ -113,6 +114,7 @@ Complete network configuration for x86 quad-port router running **OPNsense 26.7.
 │   ├── 10_STARLINK_MULTIWAN.md            # Starlink WAN (em2) + T-Mobile cellular backup plan (em0)
 │   ├── 11_CLOSET_COOLING.md               # Stub — moved to homeassist repo
 │   ├── 12_UPS_POWER.md                    # UPS sizing, power budget, NUT integration (planned)
+│   ├── 13_FIREWALL_RULESET.md             # Live firewall rules, aliases, NAT (snapshot)
 │   └── TROUBLESHOOTING.md                 # Consolidated troubleshooting guide
 ├── tailnet/                               # Tailscale ACL policy (git submodule)
 │   ├── policy.hujson                      # Tailscale ACL configuration

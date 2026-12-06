@@ -1,5 +1,9 @@
 # OPNsense Floating Rules Configuration
 
+> This is the build guide. The rules the firewall actually runs (2026-12-06 snapshot)
+> are in [13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md); where the two differ, 13 is
+> current.
+
 Floating rules in OPNsense are processed **before** interface-specific rules and can apply to multiple interfaces simultaneously. This is ideal for implementing network-wide security policies with minimal rule duplication.
 
 ## Why Floating Rules for This Network?
