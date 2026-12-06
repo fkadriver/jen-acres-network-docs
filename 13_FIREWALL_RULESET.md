@@ -106,7 +106,8 @@ All are IPv4 (`inet`), direction in.
 | 2260 | HomeAssist | Pass | IoT_Infra | any | no | IoT zone Infra internet access |
 | 2270 | HomeAssist | Pass | IoT_Cameras | any | no | IoT zone Cameras internet access |
 | 2280 | HomeAssist | Pass | IoT_Internet | any | no | IoT zone Internet internet access |
-| 2300 | HomeAssist | Pass | HomeAssist net | any | no | Old allow-all (to remove when the IoT zone move finishes) |
+| 2290 | HomeAssist | Pass | IoT_Local | (self) UDP 123 | no | IoT zone Local: NTP to the firewall only |
+| 2300 | HomeAssist | Pass (**disabled** 2026-12-06) | HomeAssist net | any | no | Old allow-all, disabled when the zones were enforced; to delete |
 | 2400 | MGMT_Only | Pass | any | (self) | yes | Break-glass: allow all to the firewall |
 | 2500 | Cailin | Pass | Cailin net | any | no | Cailin internet access |
 
@@ -120,7 +121,7 @@ DMZ and STARLINK have no user rules.
 | SERVERS | yes | all, incl. MGMT | not 443 or 22; other services (DNS, NTP) yes |
 | WiFI_Secure | yes | all, incl. MGMT | not 22; 443 only via the MGMT_LAN address |
 | GUEST, Cailin | yes | Pi-hole DNS only | not 443 or 22; DNS (53, 5353) and NTP yes |
-| HomeAssist | Infra, Cameras, Internet zones (Local too until 2300 goes) | Pi-hole DNS only | not 443 or 22; DNS (53, 5353) and NTP yes |
+| HomeAssist | Infra, Cameras, Internet zones only (.0-.95); .96-.255 none | Pi-hole DNS only | not 443 or 22; DNS (53, 5353); NTP from the Local zone |
 | DMZ | no (no pass rules) | no | DHCP only |
 | Tailscale | yes | all | web UI and SSH |
 | MGMT_Only (em3) | no | no | everything |

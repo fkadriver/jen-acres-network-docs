@@ -621,10 +621,13 @@ Device details live in the private homeassist repo (`docs/MEDIA_ROOM.md`).
 | 2260 | Pass | `IoT_Infra` | any | servers and proxies |
 | 2270 | Pass | `IoT_Cameras` | any | doorbells, chimes, cameras |
 | 2280 | Pass | `IoT_Internet` | any | TV, Rokus, Roomba |
-| 2300 | Pass | HomeAssist net | any | old allow-all (to remove once devices have moved) |
+| 2290 | Pass | `IoT_Local` | This Firewall, UDP 123 | NTP only |
+| 2300 | Pass (disabled) | HomeAssist net | any | old allow-all, disabled 2026-12-06 |
 
-Without 2300, `IoT_Local` (the DHCP pool, so every new device) matches no pass rule and
-gets only DNS to Pi-hole (floating rule 5) plus traffic inside the VLAN. The isolation
+`IoT_Local` (the DHCP pool, so every new device) gets DNS to Pi-hole (floating rule 5),
+NTP from the firewall, and traffic inside the VLAN; nothing else. After changing which
+zone may reach the internet, kill the affected states, including the WAN-side half
+(it shows the NAT address with the device's address in parentheses). The isolation
 floating rules still apply above all of these.
 
 ---
