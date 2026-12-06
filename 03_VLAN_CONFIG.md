@@ -276,7 +276,10 @@ Click **Save** → **Apply**
 
 #### HomeAssist (VLAN 21)
 - **Interface**: HomeAssist | **Start**: 192.168.21.129 | **End**: 192.168.21.254 | **Lease**: 86400 | **Domain**: iot.internal
-  (domain was `iot.lan` until 2026-12-06; DHCP clients resolve as `<name>.iot.internal`
+  (domain was `iot.lan` until 2026-12-06; DHCP clients resolve as `<name>.iot.internal`.
+  Domain type **Interface**, not Range: a range-scoped domain covers only pool addresses,
+  so reserved devices outside the pool fell back to `.lan`. Host entries also carry
+  `iot.internal`, or their reverse lookups come back as a bare name.
   through Pi-hole, which forwards that domain to Dnsmasq on 5353)
   (was .100-.250, then .40-.254, until 2026-12-06: the pool is now the local-only zone,
   see the HomeAssist zones under Step 4)
