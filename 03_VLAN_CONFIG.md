@@ -392,12 +392,12 @@ name, not IP.
 | office-desk-light | 34:13:43:c3:87:d0 | pool | Local | Cync bulb |
 | office-desk-lamp | 34:13:43:35:3b:6b | pool | Local | Cync bulb |
 | closet-light | 34:13:43:31:9c:59 | pool | Local | Cync bulb |
-| media-sconce-left | c4:82:e1:29:65:8c | .159 (to drop) | Local | Tuya bulb |
-| media-sconce-right | c4:82:e1:29:68:e4 | .140 (to drop) | Local | Tuya bulb |
+| media-sconce-left | c4:82:e1:29:65:8c | pool | Local | Tuya bulb |
+| media-sconce-right | c4:82:e1:29:68:e4 | pool | Local | Tuya bulb |
 
-The sconce reservations, the `Media_Sconces_No_WAN` alias and its block rule predate
-the zones and go once the HomeAssist allow-all rule is removed (the Local zone then
-blocks them anyway).
+The sconces had fixed reservations (.159, .140), an alias and a block rule from
+2026-11-27; all three went on 2026-12-06 once the zones were enforced. They're name-only
+now and keep their old addresses until their leases renew.
 
 ---
 

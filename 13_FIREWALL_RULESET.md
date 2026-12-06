@@ -1,6 +1,7 @@
 # OPNsense Firewall Ruleset (live reference)
 
-**Status:** Snapshot of the live firewall taken 2026-12-06 through the OPNsense API and
+**Status:** Snapshot of the live firewall taken 2026-12-06 (updated the same day after the
+IoT zones and cleanup) through the OPNsense API and
 `/conf/config.xml`. [05_FIREWALL_RULES.md](05_FIREWALL_RULES.md) is the step-by-step
 build guide; where the two differ, this file is what the firewall actually runs. Update
 it whenever a rule, alias or interface changes.
@@ -42,7 +43,6 @@ rule).
 | Pi_hole_DNS | host | 192.168.10.10, 192.168.10.11 |
 | UniFi_Controller | host | 192.168.10.21 |
 | AP_Communication | port | 3478, 8080, 8443, 10001, 22 |
-| Media_Sconces_No_WAN | host | 192.168.21.159, 192.168.21.140 (to be removed with the IoT zone move) |
 | IoT_Infra | network | 192.168.21.0/27 |
 | IoT_Cameras | network | 192.168.21.32/27 |
 | IoT_Internet | network | 192.168.21.64/27 |
@@ -91,10 +91,8 @@ All are IPv4 (`inet`), direction in.
 
 | Seq | Interface | Action | Source | Destination | Log | Description |
 |-----|-----------|--------|--------|-------------|-----|-------------|
-| 100 | MGMT_LAN | Pass (**disabled**) | MGMT_LAN net | UniFi_Controller:AP_Communication | yes | Allow AP to connect to UniFi |
 | 1300 | WAN | Pass | any | WAN address, UDP 41641 | no | Allow Tailscale UDP |
 | 1400 | MGMT_LAN | Pass | MGMT_LAN net | any | yes | Default allow LAN to any |
-| 1500 | MGMT_LAN | Pass (IPv6) | MGMT_LAN net | any | yes | Default allow LAN IPv6 to any |
 | 1600 | MGMT_LAN | Pass | MGMT_Net | any | yes | Allow management network full access |
 | 1700 | WiFI_Secure | Pass | any | SERVERS net | yes | WiFI_Secure to Servers |
 | 1800 | WiFI_Secure | Pass | WiFI_Secure net | any | no | WiFi devices internet and server access |
@@ -102,16 +100,18 @@ All are IPv4 (`inet`), direction in.
 | 2000 | SERVERS | Pass | any | WiFI_Secure net | yes | Servers to WiFI_Secure |
 | 2100 | SERVERS | Pass | SERVERS net | any | yes | Servers internet and LAN access |
 | 2200 | Tailscale | Pass | any | any | yes | All traffic on the Tailscale interface |
-| 2250 | HomeAssist | Block | Media_Sconces_No_WAN | any | yes | Old sconce internet block (to remove) |
 | 2260 | HomeAssist | Pass | IoT_Infra | any | no | IoT zone Infra internet access |
 | 2270 | HomeAssist | Pass | IoT_Cameras | any | no | IoT zone Cameras internet access |
 | 2280 | HomeAssist | Pass | IoT_Internet | any | no | IoT zone Internet internet access |
 | 2290 | HomeAssist | Pass | IoT_Local | (self) UDP 123 | no | IoT zone Local: NTP to the firewall only |
-| 2300 | HomeAssist | Pass (**disabled** 2026-12-06) | HomeAssist net | any | no | Old allow-all, disabled when the zones were enforced; to delete |
 | 2400 | MGMT_Only | Pass | any | (self) | yes | Break-glass: allow all to the firewall |
 | 2500 | Cailin | Pass | Cailin net | any | no | Cailin internet access |
 
 DMZ and STARLINK have no user rules.
+
+Deleted 2026-12-06: 100 (disabled UniFi AP rule, covered by 1400), 1500 (IPv6 allow,
+never matched with IPv6 blocked), 2250 (sconce block) and 2300 (HomeAssist allow-all),
+both replaced by the IoT zones, and the `Media_Sconces_No_WAN` alias.
 
 ### What each network can reach (net effect)
 

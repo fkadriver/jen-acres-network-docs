@@ -594,19 +594,10 @@ All three Unsecure_Net interfaces use the same single rule — floating rules ha
 
 So these networks get **internet only** + **DNS to Pi-hole**.
 
-**HomeAssist exception: local-only devices (added 2026-11-27).** Some IoT devices are
-controlled by Home Assistant over the LAN and have no reason to reach the internet (cloud
-"smart" bulbs whose vendor cloud is only needed once, at pairing). They get a fixed DHCP
-reservation (Dnsmasq host entry), go in a host alias, and are blocked from everything
-routed by a rule placed **above** the HomeAssist allow rule:
-
-- **Alias:** `Media_Sconces_No_WAN` (host), the media room's two Tuya sconce bulbs
-- **Rule:** Block, log, quick · Interface HomeAssist · Source `Media_Sconces_No_WAN` ·
-  Destination any · sequence 2250 (the HomeAssist allow rule is 2300)
-- DNS to the Pi-holes still passes (rule 800 is earlier), and Home Assistant talks to them
-  inside the VLAN, which never crosses the firewall
-- After adding a device to the alias, kill its existing states (`pfctl -k <ip>`), or its
-  already-open cloud connection keeps passing
+**HomeAssist local-only devices.** From 2026-11-27 to 2026-12-06 the media room's two
+Tuya sconces had fixed reservations, a host alias (`Media_Sconces_No_WAN`) and a block
+rule (seq 2250) above the HomeAssist allow-all. The zones below replaced all three:
+local-only devices now just stay in the DHCP pool, which is the `IoT_Local` zone.
 
 Device details live in the private homeassist repo (`docs/MEDIA_ROOM.md`).
 
@@ -617,17 +608,16 @@ Device details live in the private homeassist repo (`docs/MEDIA_ROOM.md`).
 
 | Seq | Action | Source | Destination | Purpose |
 |-----|--------|--------|-------------|---------|
-| 2250 | Block | `Media_Sconces_No_WAN` | any | old sconce block (to remove) |
 | 2260 | Pass | `IoT_Infra` | any | servers and proxies |
 | 2270 | Pass | `IoT_Cameras` | any | doorbells, chimes, cameras |
 | 2280 | Pass | `IoT_Internet` | any | TV, Rokus, Roomba |
 | 2290 | Pass | `IoT_Local` | This Firewall, UDP 123 | NTP only |
-| 2300 | Pass (disabled) | HomeAssist net | any | old allow-all, disabled 2026-12-06 |
 
 `IoT_Local` (the DHCP pool, so every new device) gets DNS to Pi-hole (floating rule 5),
 NTP from the firewall, and traffic inside the VLAN; nothing else. After changing which
 zone may reach the internet, kill the affected states, including the WAN-side half
-(it shows the NAT address with the device's address in parentheses). The isolation
+(it shows the NAT address with the device's address in parentheses). The old allow-all
+(2300) and sconce block (2250) were deleted on 2026-12-06. The isolation
 floating rules still apply above all of these.
 
 ---
