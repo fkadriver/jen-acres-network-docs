@@ -275,7 +275,9 @@ Click **Save** → **Apply**
 - **Interface**: GUEST | **Start**: 192.168.20.100 | **End**: 192.168.20.250 | **Lease**: 7200
 
 #### HomeAssist (VLAN 21)
-- **Interface**: HomeAssist | **Start**: 192.168.21.129 | **End**: 192.168.21.254 | **Lease**: 86400 | **Domain**: iot.internal
+- **Interface**: HomeAssist | **Start**: 192.168.21.129 | **End**: 192.168.21.254 | **Lease**: 7200 | **Domain**: iot.internal
+  (lease 2 h since 2026-12-06, was 24 h: devices pick up a zone change, new
+  reservation or name within about an hour, at renewal; reservations get the same lease)
   (domain was `iot.lan` until 2026-12-06; DHCP clients resolve as `<name>.iot.internal`.
   Domain type **Interface**, not Range: a range-scoped domain covers only pool addresses,
   so reserved devices outside the pool fell back to `.lan`. Host entries also carry
