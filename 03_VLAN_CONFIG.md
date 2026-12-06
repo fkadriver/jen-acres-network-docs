@@ -358,6 +358,28 @@ vacuum, TVs, doorbells) stays on plain DHCP.
 | .30-.39 | Proxies (BLE proxies .30, .31) |
 | .40-.254 | DHCP pool |
 
+**Names without reservations** (2026-12-06): plain-DHCP devices get a Dnsmasq host
+entry with only a MAC and a hostname, no IP (`dhcp-host=<mac>,<name>`). They keep
+taking any pool address but always resolve as `<name>.iot.internal`, forward and
+reverse, through Pi-hole. Use these names, not IPs, when configuring integrations.
+
+| Name | MAC | Device |
+|------|-----|--------|
+| roomba | 4c:b9:ea:83:f5:5c | iRobot Roomba j5, living room |
+| office-desk-light | 34:13:43:c3:87:d0 | Cync bulb, office |
+| office-desk-lamp | 34:13:43:35:3b:6b | Cync bulb, office |
+| closet-light | 34:13:43:31:9c:59 | Cync bulb, network closet |
+| back-door-doorbell | 98:03:8e:97:19:28 | Tapo D210 doorbell |
+| garage-doorbell | 98:03:8e:97:1a:b3 | Tapo D210 doorbell |
+| office-chime | 3c:6a:d2:82:e4:0d | Tapo D100C chime |
+| dining-room-chime | 3c:6a:d2:82:e4:8d | Tapo D100C chime |
+| media-room-roku | 54:4e:f0:34:21:e8 | Roku, media room |
+| master-bedroom-roku | 10:59:32:4a:44:4a | Roku Express |
+| living-room-tv | 7c:64:56:16:7e:03 | Samsung UN65MU6300 |
+| blink-sync-module | 74:ab:93:a3:10:e9 | Blink Sync Module |
+| blink-camera-1 | f4:b8:5e:37:03:5a | Blink camera (which one not yet matched) |
+| blink-camera-2 | f4:b8:5e:5c:57:f9 | Blink camera (which one not yet matched) |
+
 The two sconce reservations predate this plan. They stay until HA reaches the bulbs
 by name and their no-internet rule no longer depends on a fixed IP.
 
