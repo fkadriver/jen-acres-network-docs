@@ -53,7 +53,7 @@ and deployed with `./scripts/deploy-piholes.sh` from latitude or vm01:
 - DNS listening mode (`ALL` — required for cross-VLAN access)
 - Upstream DNS: **Quad9** (`9.9.9.9`, `149.112.112.112`) with DNSSEC enabled
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
-- Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only public-domain overrides (the `opnsense`/`unifi` `.warthog-royal.ts.net` LAN answers and the Cync names); every LAN name comes from OPNsense
+- Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only the Cync overrides; every LAN name comes from OPNsense. `warthog-royal.ts.net` is forwarded to MagicDNS (100.100.100.100 on each Pi's tailscaled), so tailnet names come only from Tailscale and always answer with the 100.x address (2026-12-06; the LAN overrides for `opnsense` and `unifi` were removed). Home Assistant relies on this for `unifi.warthog-royal.ts.net`
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
 - Tailscale + `tailscale serve` (exposes web UI at `https://pihole0x.<tailnet>.ts.net`)
 - Web UI password from Bitwarden via sops-nix (`pihole-set-password.service`)
