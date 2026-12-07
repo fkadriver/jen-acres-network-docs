@@ -265,6 +265,29 @@ Click **Save** → **Apply**
 
 **Navigation**: Services → Dnsmasq DNS & DHCP → DHCP ranges
 
+**Domains (2026-12-06):** every range uses domain type **Interface** and a
+`<net>.internal` domain, and each host entry carries its network's domain, so every
+device resolves as `<name>.<net>.internal` (and by bare name) through Pi-hole, which
+forwards each domain to Dnsmasq on 5353 ([06_PIHOLE_SETUP.md](06_PIHOLE_SETUP.md)).
+Devices with a static IP and no DHCP (the switches) are host entries with an IP and no
+MAC. Pi-hole keeps no LAN names of its own.
+
+| Network | Domain | Was |
+|---------|--------|-----|
+| MGMT_LAN | `mgmt.internal` | `local` |
+| SERVERS | `servers.internal` | `local` |
+| WiFI_Secure | `wifi.internal` | `wifi.local` |
+| GUEST | `guest.internal` | `guest.local` |
+| HomeAssist | `iot.internal` | `iot.lan` |
+| Cailin | `cailin.internal` | `cailin.lan` |
+| DMZ | `dmz.internal` | `dmz` |
+| MGMT_Only | `MGMT` (unchanged; not forwarded by Pi-hole) | |
+
+Flat `<name>.internal` names can't be used: Pi-hole FTL always adds
+`local=/internal/`, so it never forwards them. The old ones (`ha01.internal`,
+`unifi.internal`, `aruba2530.internal`, ...) were retired: use `ha01.iot.internal`,
+`unifi.servers.internal`, `aruba2530.mgmt.internal`, and so on.
+
 #### SERVERS (VLAN 10)
 - **Interface**: SERVERS | **Start**: 192.168.10.100 | **End**: 192.168.10.250 | **Lease**: 86400
 

@@ -53,7 +53,7 @@ and deployed with `./scripts/deploy-piholes.sh` from latitude or vm01:
 - DNS listening mode (`ALL` — required for cross-VLAN access)
 - Upstream DNS: **Quad9** (`9.9.9.9`, `149.112.112.112`) with DNSSEC enabled
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
-- Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; VLAN 21's entry also forwards `iot.internal` (DHCP client names) to OPNsense (2026-12-06)
+- Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only public-domain overrides (the `opnsense`/`unifi` `.warthog-royal.ts.net` LAN answers and the Cync names); every LAN name comes from OPNsense
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
 - Tailscale + `tailscale serve` (exposes web UI at `https://pihole0x.<tailnet>.ts.net`)
 - Web UI password from Bitwarden via sops-nix (`pihole-set-password.service`)
@@ -225,14 +225,17 @@ Or from SERVERS VLAN: `http://192.168.10.10`
 
 Should show per-VLAN entries (set by NixOS via `dns.revServers`):
 
-| CIDR | Gateway |
-|------|---------|
-| `192.168.1.0/24` | `192.168.1.1` |
-| `192.168.10.0/24` | `192.168.10.1` |
-| `192.168.11.0/24` | `192.168.11.1` |
-| `192.168.20.0/24` | `192.168.20.1` |
-| `192.168.21.0/24` | `192.168.21.1` |
-| `192.168.30.0/24` | `192.168.30.1` |
+| CIDR | Gateway | Domain |
+|------|---------|--------|
+| `192.168.1.0/24` | `192.168.1.1` | `mgmt.internal` |
+| `192.168.10.0/24` | `192.168.10.1` | `servers.internal` |
+| `192.168.11.0/24` | `192.168.11.1` | `wifi.internal` |
+| `192.168.20.0/24` | `192.168.20.1` | `guest.internal` |
+| `192.168.21.0/24` | `192.168.21.1` | `iot.internal` |
+| `192.168.30.0/24` | `192.168.30.1` | `cailin.internal` |
+
+FTL also adds `server=//<gateway>` for each entry, so bare names (`unifi`, which the
+UniFi APs look up to find the controller) are answered by OPNsense too.
 
 This allows Pi-hole to resolve PTR queries (reverse DNS) through each VLAN gateway,
 giving client hostnames in query logs instead of bare IPs.
