@@ -288,11 +288,19 @@ Flat `<name>.internal` names can't be used: Pi-hole FTL always adds
 `unifi.internal`, `aruba2530.internal`, ...) were retired: use `ha01.iot.internal`,
 `unifi.servers.internal`, `aruba2530.mgmt.internal`, and so on.
 
+All ranges except MGMT_Only use a 2 h lease (7200) since 2026-12-07 (HomeAssist since
+2026-12-06; the others were 1 h): a reservation, name or zone change reaches a device
+within about an hour, at renewal.
+
+#### MGMT (VLAN 1)
+- **Interface**: MGMT_LAN | **Start**: 192.168.1.100 | **End**: 192.168.1.250 | **Lease**: 7200 | **Domain**: mgmt.internal
+  (infrastructure uses static IPs below .100; the pool is for laptops and the like)
+
 #### SERVERS (VLAN 10)
-- **Interface**: SERVERS | **Start**: 192.168.10.100 | **End**: 192.168.10.250 | **Lease**: 86400
+- **Interface**: SERVERS | **Start**: 192.168.10.100 | **End**: 192.168.10.250 | **Lease**: 7200
 
 #### WIFI_SECURE (VLAN 11)
-- **Interface**: WIFI_SECURE | **Start**: 192.168.11.100 | **End**: 192.168.11.250 | **Lease**: 86400
+- **Interface**: WIFI_SECURE | **Start**: 192.168.11.100 | **End**: 192.168.11.250 | **Lease**: 7200
 
 #### GUEST (VLAN 20)
 - **Interface**: GUEST | **Start**: 192.168.20.100 | **End**: 192.168.20.250 | **Lease**: 7200
@@ -310,15 +318,13 @@ Flat `<name>.internal` names can't be used: Pi-hole FTL always adds
   see the HomeAssist zones under Step 4)
 
 #### Cailin (VLAN 30)
-- **Interface**: Cailin | **Start**: 192.168.30.100 | **End**: 192.168.30.250 | **Lease**: 86400
+- **Interface**: Cailin | **Start**: 192.168.30.10 | **End**: 192.168.30.250 | **Lease**: 7200
 
 #### DMZ (VLAN 250)
-- **Interface**: DMZ | **Start**: 192.168.250.100 | **End**: 192.168.250.250 | **Lease**: 3600
-
-> **MGMT (VLAN 1)**: No DHCP — all management devices use static IPs.
+- **Interface**: DMZ | **Start**: 192.168.250.100 | **End**: 192.168.250.250 | **Lease**: 7200
 
 #### MGMT_Only (em3 — Break-Glass)
-- **Interface**: MGMT_Only | **Start**: 192.168.99.2 | **End**: 192.168.99.6 | **Lease**: 3600
+- **Interface**: MGMT_Only | **Start**: 192.168.99.2 | **End**: 192.168.99.6 | **Lease**: 360
 - Subnet: 192.168.99.0/29 — only 5 addresses available by design
 - A laptop plugged into em3 receives an IP automatically with no manual configuration needed
 
