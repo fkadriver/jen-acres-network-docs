@@ -610,7 +610,7 @@ Device details live in the private homeassist repo (`docs/MEDIA_ROOM.md`).
 |-----|--------|--------|-------------|---------|
 | 2260 | Pass | `IoT_Infra` | any | servers and proxies |
 | 2270 | Pass | `IoT_Cameras` | any | doorbells, chimes, cameras |
-| 2280 | Pass | `IoT_Internet` | any | TV, Rokus, Roomba |
+| 2280 | Pass | `IoT_Internet` | any | TV, Rokus |
 | 2290 | Pass | `IoT_Local` | This Firewall, UDP 123 | NTP only |
 
 `IoT_Local` (the DHCP pool, so every new device) gets DNS to Pi-hole (floating rule 5),

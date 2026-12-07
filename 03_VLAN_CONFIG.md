@@ -392,7 +392,7 @@ other directly, which the lights need in order to reach Home Assistant.
 |------|-------|-------|----------|---------|
 | Infra | .0/27 (.1-.31) | `IoT_Infra` | yes | gateway .1, servers .2x (ha01 .21), proxies .24-.31 (BLE proxies .30, .31) |
 | Cameras | .32/27 (.33-.62) | `IoT_Cameras` | yes | doorbells, chimes, Blink |
-| Internet | .64/27 (.65-.94) | `IoT_Internet` | yes | TV, Rokus, Roomba |
+| Internet | .64/27 (.65-.94) | `IoT_Internet` | yes | TV, Rokus |
 | (spare) | .96/27 | | | |
 | Local | .128/25 (.129-.254) | `IoT_Local` | no (DNS to Pi-hole only) | lights, and every new or unknown device |
 
@@ -419,7 +419,7 @@ name, not IP.
 | living-room-tv | 7c:64:56:16:7e:03 | .65 | Internet | Samsung UN65MU6300 |
 | media-room-roku | 54:4e:f0:34:21:e8 | .66 | Internet | Roku, media room |
 | master-bedroom-roku | 10:59:32:4a:44:4a | .67 | Internet | Roku Express |
-| roomba | 4c:b9:ea:83:f5:5c | .70 | Internet | iRobot Roomba j5 |
+| roomba | 4c:b9:ea:83:f5:5c | pool | Local | iRobot Roomba j5 (was .70 Internet until 2026-12-07: HA's control is local, so a week's no-internet trial) |
 | office-desk-light | 34:13:43:c3:87:d0 | pool | Local | Cync bulb |
 | office-desk-lamp | 34:13:43:35:3b:6b | pool | Local | Cync bulb |
 | closet-light | 34:13:43:31:9c:59 | pool | Local | Cync bulb |
