@@ -76,7 +76,7 @@ Re-check it against this table if a port is moved or renamed.
 | 15-20 (Available) | **U** | — | — | — | — | — | — |
 | 21 (ha01-Green) | — | — | — | — | **U** | — | — |
 | 22-23 (Available) | **U** | — | — | — | — | — | — |
-| 24 (Latitude) | **U** | — | — | — | — | — | — |
+| 24 (Mgmt-Laptop) | **U** | — | — | — | — | — | — |
 | 25 (NetGear SFP) | — | — | — | — | — | **U** | — |
 | 26 (DEAD) | — | — | — | — | — | — | — |
 
