@@ -35,13 +35,14 @@ back to VLAN 1.
 | 5 | pihole01 (primary, Pi 4) | only NIC | pihole01 | 1G | Access | VLAN 10 |
 | 6 | log01 (eno1) | eno1 | log01 | 1G | Access | VLAN 10 |
 | 7 | nas01 iDRAC (192.168.10.19) | iDRAC dedicated port | iDRAC(NAS01) | 1G | Access | VLAN 10 |
-| 8-11 | Available | — | — | down | — | — |
+| 8 | Available (Servers) | — | — | down | Access | VLAN 10 |
+| 9-11 | Available (quick plug-in) | — | — | down | Access | VLAN 20 Guest |
 | 12 | sands-bak01 | not checked | sands-bak01 | 1G | Access | VLAN 10 |
 | 13 | U6Basement AP (PoE+) | only NIC | U6Basement | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
 | 14 | U6MainLevel AP (PoE+) | only NIC | U6MainLevel | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
-| 15-20 | Available | — | — | down | — | — |
+| 15-20 | Available (quick plug-in) | — | — | down | Access | VLAN 20 Guest |
 | 21 | ha01 (Home Assistant Green) | only NIC | ha01-Green | 1G | Access | VLAN 21 |
-| 22-23 | Available (23 was the DSL modem, removed 2026-12-04) | — | — | down | — | — |
+| 22-23 | Available (quick plug-in; 23 was the DSL modem, removed 2026-12-04) | — | — | down | Access | VLAN 20 Guest |
 | 24 | Management laptop (Latitude) | — | Mgmt-Laptop | 1G | Access | VLAN 1 |
 | 25 | NetGear GS310TP (SFP uplink; LLDP sees its port g10) | — | NetGear-Trunk | 1G | Trunk | Native VLAN 30 |
 | 26 | **DEAD** (SFP port failed) | — | — | — | — | — |
@@ -66,6 +67,17 @@ Multi-NIC devices, with the NICs that are *not* cabled to this switch:
 
 pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit.
 
+## Unused Ports
+
+Changed 2026-12-11 so a device plugged into a spare port lands somewhere safe instead of on the
+management VLAN:
+
+- **Port 8** is a spare Servers port (VLAN 10).
+- **Ports 9-11, 15-20 and 22-23** are on **Guest (VLAN 20)**: internet access only, no access to
+  internal networks. Use them for quick plug-ins.
+- Ports stay enabled; they are not shut down. Port 24 (Mgmt-Laptop) remains on VLAN 1.
+- The config backup is `configs/aruba2530-running-config-20261211.cfg` in the parent repo.
+
 ## Cable Labels
 
 Every cable carries the same label on both ends, so it doesn't matter which end is which:
@@ -86,13 +98,14 @@ Re-check it against this table if a port is moved or renamed.
 | 5 (pihole01) | — | **U** | — | — | — | — | — |
 | 6 (log01) | — | **U** | — | — | — | — | — |
 | 7 (NAS01 iDRAC) | — | **U** | — | — | — | — | — |
-| 8-11 (Available) | **U** | — | — | — | — | — | — |
+| 8 (Available) | — | **U** | — | — | — | — | — |
+| 9-11 (Available) | — | — | — | **U** | — | — | — |
 | 12 (sands-bak01) | — | **U** | — | — | — | — | — |
 | 13 (U6Basement) | — | **U** | T | T | T | — | — |
 | 14 (U6MainLevel) | — | **U** | T | T | T | — | — |
-| 15-20 (Available) | **U** | — | — | — | — | — | — |
+| 15-20 (Available) | — | — | — | **U** | — | — | — |
 | 21 (ha01-Green) | — | — | — | — | **U** | — | — |
-| 22-23 (Available) | **U** | — | — | — | — | — | — |
+| 22-23 (Available) | — | — | — | **U** | — | — | — |
 | 24 (Mgmt-Laptop) | **U** | — | — | — | — | — | — |
 | 25 (NetGear SFP) | — | — | — | — | — | **U** | — |
 | 26 (DEAD) | — | — | — | — | — | — | — |
