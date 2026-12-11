@@ -26,28 +26,45 @@ wrong way round (Pihole-Primary/Backup), port 12 unnamed and port 21 misspelled;
 renamed to host names the same day, and port 23 (DSL modem, gone) was cleared and moved
 back to VLAN 1.
 
-| Port | Device (verified by MAC) | Switch name | Link | Mode | VLAN |
-|------|--------|------|------|------|------|
-| 1 | Router (em1) | Router-em1 | 1G | Trunk | Native VLAN 1; Tagged 10, 11, 20, 21, 30, 250 |
-| 2 | nas01 (Dell T330) | NAS01 | 1G | Access | VLAN 10 |
-| 3 | pihole02 (backup, Pi 3) | pihole02 | 100M | Access | VLAN 10 |
-| 4 | vm01 | VM01 | 1G | Access | VLAN 10 |
-| 5 | pihole01 (primary, Pi 4) | pihole01 | 1G | Access | VLAN 10 |
-| 6 | log01 (eno1) | log01 | 1G | Access | VLAN 10 |
-| 7 | nas01 iDRAC (192.168.10.19) | iDRAC(NAS01) | 1G | Access | VLAN 10 |
-| 8-11 | Available | — | down | — | — |
-| 12 | sands-bak01 | sands-bak01 | 1G | Access | VLAN 10 |
-| 13 | U6Basement AP (PoE+) | U6Basement | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
-| 14 | U6MainLevel AP (PoE+) | U6MainLevel | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
-| 15-20 | Available | — | down | — | — |
-| 21 | ha01 (Home Assistant Green) | ha01-Green | 1G | Access | VLAN 21 |
-| 22-23 | Available (23 was the DSL modem, removed 2026-12-04) | — | down | — | — |
-| 24 | Management laptop (Latitude) | Mgmt-Laptop | 1G | Access | VLAN 1 |
-| 25 | NetGear GS310TP (SFP uplink; LLDP sees its port g10) | NetGear-Trunk | 1G | Trunk | Native VLAN 30 |
-| 26 | **DEAD** (SFP port failed) | — | — | — | — |
+| Port | Device (verified by MAC) | Device NIC | Switch name | Link | Mode | VLAN |
+|------|--------|------|------|------|------|------|
+| 1 | Router (em1) | em1 | Router-em1 | 1G | Trunk | Native VLAN 1; Tagged 10, 11, 20, 21, 30, 250 |
+| 2 | nas01 (Dell T330) | eno1 | NAS01 | 1G | Access | VLAN 10 |
+| 3 | pihole02 (backup, Pi 3) | only NIC | pihole02 | 100M | Access | VLAN 10 |
+| 4 | vm01 | enp0s31f6 | VM01 | 1G | Access | VLAN 10 |
+| 5 | pihole01 (primary, Pi 4) | only NIC | pihole01 | 1G | Access | VLAN 10 |
+| 6 | log01 (eno1) | eno1 | log01 | 1G | Access | VLAN 10 |
+| 7 | nas01 iDRAC (192.168.10.19) | iDRAC dedicated port | iDRAC(NAS01) | 1G | Access | VLAN 10 |
+| 8-11 | Available | — | — | down | — | — |
+| 12 | sands-bak01 | not checked | sands-bak01 | 1G | Access | VLAN 10 |
+| 13 | U6Basement AP (PoE+) | only NIC | U6Basement | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
+| 14 | U6MainLevel AP (PoE+) | only NIC | U6MainLevel | 1G | Trunk | Native VLAN 10; Tagged 11, 20, 21 |
+| 15-20 | Available | — | — | down | — | — |
+| 21 | ha01 (Home Assistant Green) | only NIC | ha01-Green | 1G | Access | VLAN 21 |
+| 22-23 | Available (23 was the DSL modem, removed 2026-12-04) | — | — | down | — | — |
+| 24 | Management laptop (Latitude) | — | Mgmt-Laptop | 1G | Access | VLAN 1 |
+| 25 | NetGear GS310TP (SFP uplink; LLDP sees its port g10) | — | NetGear-Trunk | 1G | Trunk | Native VLAN 30 |
+| 26 | **DEAD** (SFP port failed) | — | — | — | — | — |
 
-pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit. log01's second NIC
-(192.168.10.23) isn't cabled.
+**Device NIC** is the interface name as the OS reports it (verified over SSH on 2026-12-11 by
+matching the interface MAC to the switch's learned address). "only NIC" means the device has a
+single Ethernet port (Pis, APs, Home Assistant Green); "not checked" means the host wasn't reachable to confirm. The OS name doesn't say which physical jack on the chassis it is, so check
+the jack labels on the device itself before relabeling.
+
+Multi-NIC devices, with the NICs that are *not* cabled to this switch:
+
+| Device | NIC | MAC | Cabled to |
+|--------|-----|-----|-----------|
+| Router (Protectli, 4x I211) | em0 | | WAN (modem), not on this switch |
+| | em1 | | **switch port 1** (trunk) |
+| | em2 | | Starlink WAN, not on this switch |
+| | em3 | | break-glass, normally unplugged |
+| nas01 (Dell T330, 2 NICs seen by the OS; not 4) | eno1 | 10:98:36:b4:ab:39 | **switch port 2** |
+| | eno2 | 10:98:36:b4:ab:3a | not cabled |
+| log01 | eno1 | 80:ee:73:e4:60:93 | **switch port 6** |
+| | enp2s0 | 80:ee:73:e4:60:92 | not cabled (no IP) |
+
+pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit.
 
 ## Cable Labels
 
