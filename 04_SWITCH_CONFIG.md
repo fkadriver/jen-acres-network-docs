@@ -82,7 +82,7 @@ management VLAN:
 
 Every cable carries the same label on both ends, so it doesn't matter which end is which:
 line 1 is the switch port and device name, line 2 is the VLAN (`TRUNK` for tagged ports).
-The print sheet is `cable-labels.csv` in the parent repo (12 cables, two labels each).
+The print sheet is `cable-labels.xlsx` in the parent repo (12 cables, two labels each), imported into the Print Master app.
 Re-check it against this table if a port is moved or renamed.
 
 ---
