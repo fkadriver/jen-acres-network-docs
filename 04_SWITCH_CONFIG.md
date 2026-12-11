@@ -42,12 +42,19 @@ back to VLAN 1.
 | 15-20 | Available | — | down | — | — |
 | 21 | ha01 (Home Assistant Green) | ha01-Green | 1G | Access | VLAN 21 |
 | 22-23 | Available (23 was the DSL modem, removed 2026-12-04) | — | down | — | — |
-| 24 | Management Laptop | Mgmt-Laptop | down | Access | VLAN 1 |
+| 24 | Management laptop (Latitude) | Mgmt-Laptop | 1G | Access | VLAN 1 |
 | 25 | NetGear GS310TP (SFP uplink; LLDP sees its port g10) | NetGear-Trunk | 1G | Trunk | Native VLAN 30 |
 | 26 | **DEAD** (SFP port failed) | — | — | — | — |
 
 pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit. log01's second NIC
 (192.168.10.23) isn't cabled.
+
+## Cable Labels
+
+Every cable carries the same label on both ends, so it doesn't matter which end is which:
+line 1 is the switch port and device name, line 2 is the VLAN (`TRUNK` for tagged ports).
+The print sheet is `cable-labels.csv` in the parent repo (12 cables, two labels each).
+Re-check it against this table if a port is moved or renamed.
 
 ---
 
@@ -57,16 +64,19 @@ pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit. log01's second NI
 |------|--------|---------|---------|---------|---------|---------|----------|
 | 1 (Router) | **U** | T | T | T | T | T | T |
 | 2 (NAS01) | — | **U** | — | — | — | — | — |
-| 3 (Pi-hole 1) | — | **U** | — | — | — | — | — |
+| 3 (pihole02) | — | **U** | — | — | — | — | — |
 | 4 (VM01) | — | **U** | — | — | — | — | — |
-| 5 (Pi-hole 2) | — | **U** | — | — | — | — | — |
-| 6 (Available) | **U** | — | — | — | — | — | — |
+| 5 (pihole01) | — | **U** | — | — | — | — | — |
+| 6 (log01) | — | **U** | — | — | — | — | — |
 | 7 (NAS01 iDRAC) | — | **U** | — | — | — | — | — |
-| 8-12 (Available) | **U** | — | — | — | — | — | — |
+| 8-11 (Available) | **U** | — | — | — | — | — | — |
+| 12 (sands-bak01) | — | **U** | — | — | — | — | — |
 | 13 (U6Basement) | — | **U** | T | T | T | — | — |
 | 14 (U6MainLevel) | — | **U** | T | T | T | — | — |
-| 15-23 (Available) | **U** | — | — | — | — | — | — |
-| 24 (Mgmt Laptop) | **U** | — | — | — | — | — | — |
+| 15-20 (Available) | **U** | — | — | — | — | — | — |
+| 21 (ha01-Green) | — | — | — | — | **U** | — | — |
+| 22-23 (Available) | **U** | — | — | — | — | — | — |
+| 24 (Latitude) | **U** | — | — | — | — | — | — |
 | 25 (NetGear SFP) | — | — | — | — | — | **U** | — |
 | 26 (DEAD) | — | — | — | — | — | — | — |
 
