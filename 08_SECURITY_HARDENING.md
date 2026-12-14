@@ -701,10 +701,10 @@ backup Pi-hole and holds 192.168.10.11 as a second static address. See the nixos
   - delete `log01 (2nd NIC)` (80:ee:73:e4:60:92, 192.168.10.23). That NIC is
     uncabled and forced down, and the entry gave `log01.servers.internal` a dead
     second A record (.23) that broke the installer's live log on 2026-12-07.
-- [ ] **NetFlow: no change.** Reporting → NetFlow destination is an IP
+- [x] **NetFlow: no change.** Reporting → NetFlow destination is an IP
       (192.168.10.22:2055), and vm02 kept it. Flows were verified arriving on
       2026-12-14.
-- [ ] **No change** to DHCP option 6 (`192.168.10.10,192.168.10.11`) or the
+- [x] **No change** to DHCP option 6 (`192.168.10.10,192.168.10.11`) or the
       `Pi_hole_DNS` alias: same addresses, and .11 now answers from vm02.
 - [x] Tailscale admin console: remove the offline `pihole02` node (done 2026-12-14).
 - [x] Not OPNsense, same pass (done 2026-12-14): rename Aruba port names 3 (`pihole02` → unnamed) and 6
