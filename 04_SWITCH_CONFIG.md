@@ -33,7 +33,7 @@ back to VLAN 1.
 | 3 | Available (Servers) — was pihole02 (Pi 3, retired 2026-12-14) | — | — | down | Access | VLAN 10 |
 | 4 | vm01 | enp0s31f6 | VM01 | 1G | Access | VLAN 10 |
 | 5 | pihole01 (primary, Pi 4) | only NIC | pihole01 | 1G | Access | VLAN 10 |
-| 6 | vm02 (eno1; was log01) — also backup DNS .11 | eno1 | log01 | 1G | Access | VLAN 10 |
+| 6 | vm02 (eno1; was log01) — also backup DNS .11 | eno1 | vm02 | 1G | Access | VLAN 10 |
 | 7 | nas01 iDRAC (192.168.10.19) | iDRAC dedicated port | iDRAC(NAS01) | 1G | Access | VLAN 10 |
 | 8 | Available (Servers) | — | — | down | Access | VLAN 10 |
 | 9-11 | Available (quick plug-in) | — | — | down | Access | VLAN 20 Guest |
@@ -65,7 +65,7 @@ Multi-NIC devices, with the NICs that are *not* cabled to this switch:
 | vm02 (was log01) | eno1 | 80:ee:73:e4:60:93 | **switch port 6** |
 | | enp2s0 | 80:ee:73:e4:60:92 | not cabled (no IP) |
 
-Port 3's switch name still reads `pihole02` on the Aruba until it is renamed; the Pi was retired 2026-12-14.
+Port 3 is a spare Servers port (VLAN 10) since the Pi 3B pihole02 was retired 2026-12-14; its switch name was cleared and port 6 renamed `log01` → `vm02` the same day (backup `configs/aruba2530-running-config-20261214.cfg` in the parent repo).
 
 ## Unused Ports
 

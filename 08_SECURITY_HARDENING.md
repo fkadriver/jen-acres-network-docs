@@ -707,7 +707,7 @@ backup Pi-hole and holds 192.168.10.11 as a second static address. See the nixos
 - [ ] **No change** to DHCP option 6 (`192.168.10.10,192.168.10.11`) or the
       `Pi_hole_DNS` alias: same addresses, and .11 now answers from vm02.
 - [ ] Tailscale admin console: remove the offline `pihole02` node.
-- [ ] Not OPNsense, same pass: rename Aruba port names 3 (`pihole02` → free) and 6
+- [x] Not OPNsense, same pass (done 2026-12-14): rename Aruba port names 3 (`pihole02` → unnamed) and 6
       (`log01` → `vm02`), see [04_SWITCH_CONFIG.md](04_SWITCH_CONFIG.md).
 
 Repoint the last direct-to-bridge senders (`vm02`, was `log01`) at the universal collector
