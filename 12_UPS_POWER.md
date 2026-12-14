@@ -1,6 +1,6 @@
 # UPS / Power Protection
 
-**Status: arrived and powered on 2026-11-27. Since 2026-12-03 the USB cable and NUT server are on **vm01** (moved back from nas01, where the driver kept going stale). vm01 is the upsmon primary and stays up on its laptop battery through the outage. nas01, log01 and sands-bak01 are NUT clients, and HA reads it from vm01. OPNsense isn't (since 2026-12-03): it rides the outage out and loses power when the outlets are cut. Two power-down tests on 2026-12-03 both failed the same way: the CyberPower USB link drops mid-discharge (39%, then 28%), so the clients shut down early. In test 2 vm01 couldn't cut the outlets (config-path bug) and the UPS ran flat. Both bugs are fixed; a third test is next. The outlet layout is still to do.** Power budget below is derived from actual
+**Status: arrived and powered on 2026-11-27. Since 2026-12-03 the USB cable and NUT server are on **vm01** (moved back from nas01, where the driver kept going stale). vm01 is the upsmon primary and stays up on its laptop battery through the outage. nas01, vm02 (ex-log01) and sands-bak01 are NUT clients, and HA reads it from vm01. OPNsense isn't (since 2026-12-03): it rides the outage out and loses power when the outlets are cut. Two power-down tests on 2026-12-03 both failed the same way: the CyberPower USB link drops mid-discharge (39%, then 28%), so the clients shut down early. In test 2 vm01 couldn't cut the outlets (config-path bug) and the UPS ran flat. Both bugs are fixed; a third test is next. The outlet layout is still to do.** Power budget below is derived from actual
 hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs with
 [11_CLOSET_COOLING.md](11_CLOSET_COOLING.md) — same closet, same rack.
 
@@ -83,7 +83,7 @@ the WAN gear goes on the 450:
 
 | UPS | What's on it | Est. load |
 |---|---|---|
-| 1500VA | nas01 (direct), server strip (vm01, log01, sands-bak01), **core network strip** (Aruba switch + AP PoE, OPNsense, Pi-holes) | ~205–255W typical → ~20–25 min |
+| 1500VA | nas01 (direct), server strip (vm01, vm02, sands-bak01), **core network strip** (Aruba switch + AP PoE, OPNsense, Pi-holes) | ~205–255W typical → ~20–25 min |
 | 450VA | **WAN strip**: Starlink router/dish, T-Mobile gateway | ~40–55W typical, ~145W snow-melt peak → roughly 25–40 min on a healthy battery |
 
 Trade-offs:
@@ -102,7 +102,7 @@ Trade-offs:
 into it (decided 2026-12-03). vm01 is a laptop. Its own battery (worn, about 9% of
 design capacity, roughly 20–30 min) keeps it up after the UPS cuts its outlets, so it
 can stay the upsmon primary for the whole outage. On low battery it raises FSD and
-the other hosts (nas01, log01, sands-bak01) shut down. vm01 doesn't:
+the other hosts (nas01, vm02, sands-bak01) shut down. vm01 doesn't:
 `ups-endgame` waits until nas01 stops answering ping, adds a 60 s margin, and sends
 the UPS `shutdown.return` (outlets off after 60 s, back on 120 s after mains returns).
 Once mains is back it clears FSD by restarting NUT. OPNsense stays out of NUT
@@ -116,7 +116,7 @@ a secondary. In test 2 its 15 s DEADTIME halted it first, which cut remote acces
 the rest of the closet mid-test and gained nothing. vm01 never powers itself off
 (decided 2026-12-04): in a long outage it runs until its own battery is flat. Its BIOS
 has no power-on-AC option, so a clean poweroff would leave it off, but a laptop whose
-battery died starts again when AC returns, and it then sends Wake-on-LAN to log01 and
+battery died starts again when AC returns, and it then sends Wake-on-LAN to vm02 (ex-log01) and
 sands-bak01 (upower's poweroff at 5% was removed for this). HA (the Green) and OPNsense don't shut
 down: they lose power when the outlets are cut and boot when they return (decided
 2026-12-03; HA's FSD shutdown lasted one test). Once mains is back, `ups-endgame`
@@ -219,7 +219,7 @@ homelab-community gold standard for USB/NUT monitoring.
       Whether the battery ran flat shows in NUT's first `battery.charge` after boot
       (42% on 2026-12-03). **Done 2026-12-03:** set through racadm, BIOS job
       `JID_963418889138`, applies at nas01's next reboot. vm01 boots on AC (set by Scott).
-      Still to check: log01 and sands-bak01.
+      Still to check: vm02 (ex-log01) and sands-bak01.
 - [~] <!-- todo: UPS retest with vm01 as NUT server --> Power-down test with vm01 as the NUT
       server. **Test 2, 2026-12-03** (unplugged 12:20 CST): at 12:31:36 vm01's driver hit
       the same `nut_libusb_get_report: Input/Output Error` as nas01 had, at 28% while
@@ -272,7 +272,7 @@ homelab-community gold standard for USB/NUT monitoring.
       failed second cut in test 3): after 2 min steady on mains, `ups-endgame` sends three rounds
       of Wake-on-LAN magic packets from vm01 to log01 and sands-bak01 (nixos `wakeAfter`). log01
       has WoL on in NixOS (takes effect at its next boot); sands-bak01's OS already had
-      `Wake-on: g`. Both still need WoL enabled in the BIOS (log01: Wake on LAN/PME, ErP off;
+      `Wake-on: g`. Both still need WoL enabled in the BIOS (vm02, ex-log01: Wake on LAN/PME, ErP off;
       sands-bak01: S5 Wake on LAN on, S5 Maximum Power Savings off). nas01 doesn't need it:
       it boots on AC and has the iDRAC.
       **sands-bak01 BIOS set 2026-12-04** (HP ProDesk 600 G4 DM, Q22 02.06.03): After Power
