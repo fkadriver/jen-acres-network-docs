@@ -688,7 +688,10 @@ backup Pi-hole and holds 192.168.10.11 as a second static address. See the nixos
       `Log everything except DEBUG to vm02` (config.xml edited directly, backup
       `/conf/backup/config-manual-syslog-vm02-20261214154454.xml`), then
       `configctl syslog restart`. Logs confirmed landing on vm02 afterwards.
-- [ ] **Dnsmasq host entries** (Services → Dnsmasq DNS & DHCP → Hosts, see
+- [x] **Dnsmasq host entries**, done 2026-12-14 (config.xml edit, backup
+      `/conf/backup/config-manual-dnsmasq-vm02-20261214154626.xml`; the dead
+      `sands-log01` 192.168.10.21 staticmap in the disabled legacy ISC `<dhcpd>`
+      section was removed in the same pass). Services → Dnsmasq DNS & DHCP → Hosts, see
       [03_VLAN_CONFIG.md](03_VLAN_CONFIG.md#step-4-add-static-dhcp-mappings)):
   - rename `log01` (80:ee:73:e4:60:93, 192.168.10.22) → `vm02`, so
     `vm02.servers.internal` resolves. vm02 is static now, but the entry keeps the
