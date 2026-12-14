@@ -69,7 +69,7 @@ Before creating floating rules, create aliases for easier management.
 
 **Click:** Save
 
-**Note:** This alias includes both the primary Pi-hole (RPi4 at 192.168.10.10) and backup Pi-hole (RPi3 at 192.168.10.11). If you're not using a backup Pi-hole, only include 192.168.10.10.
+**Note:** This alias includes both the primary Pi-hole (RPi4 at 192.168.10.10) and backup Pi-hole (vm02 at 192.168.10.11 since 2026-12-14; the RPi3 pihole02 before). If you're not using a backup Pi-hole, only include 192.168.10.10.
 
 ---
 

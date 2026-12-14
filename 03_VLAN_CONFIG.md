@@ -364,12 +364,10 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | aruba2530 | (switch MAC — check label) | 192.168.1.2 | MGMT (LAN) |
 | latitude | 30:24:32:4f:1d:d4 | 192.168.1.99 | MGMT (LAN) |
 | pihole01 | d8:3a:dd:29:b9:06 | 192.168.10.10 | SERVERS |
-| pihole02 | b8:27:eb:d4:91:e6 | 192.168.10.11 | SERVERS |
 | idrac-NAS01 | 10:98:36:b4:ab:3b | 192.168.10.19 | SERVERS |
 | nas01 (Dell T330) | 10:98:36:b4:ab:39 | 192.168.10.20 | SERVERS |
 | vm01 | d4:81:d7:5f:5d:dd | 192.168.10.21 | SERVERS |
-| log01 | 80:ee:73:e4:60:93 | 192.168.10.22 | SERVERS |
-| log01 (2nd NIC) | 80:ee:73:e4:60:92 | 192.168.10.23 | SERVERS |
+| vm02 (was log01) | 80:ee:73:e4:60:93 | 192.168.10.22 | SERVERS |
 | sands-bak01 | c4:65:16:a8:18:5b | 192.168.10.24 | SERVERS |
 | U6MainLevel | 0c:ea:14:81:bc:31 | 192.168.10.60 | SERVERS |
 | U6Basement | 0c:ea:14:81:5c:75 | 192.168.10.61 | SERVERS |
@@ -381,6 +379,11 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | office-ble-proxy (ESPHome) | b8:7b:4d:18:eb:e8 | 192.168.21.30 | HomeAssist |
 | garage-ble-proxy (ESPHome) | 90:64:9b:aa:5a:24 | 192.168.21.31 | HomeAssist |
 | *(other HomeAssist reservations)* | | see the zones table below | HomeAssist |
+
+192.168.10.11 (backup DNS) has no entry: since 2026-12-14 it is a static second
+address on vm02, set in its NixOS config (pihole02, the Pi 3B that held it, was
+retired). vm02's second NIC (80:ee:73:e4:60:92) is uncabled and forced down, so it
+has no entry either.
 
 **HomeAssist (VLAN 21) zones** (2026-12-06). One VLAN, split into /27 address zones
 so the firewall can treat each group differently (aliases and rules in

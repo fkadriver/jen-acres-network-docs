@@ -30,10 +30,10 @@ back to VLAN 1.
 |------|--------|------|------|------|------|------|
 | 1 | Router (em1) | em1 | Router-em1 | 1G | Trunk | Native VLAN 1; Tagged 10, 11, 20, 21, 30, 250 |
 | 2 | nas01 (Dell T330) | eno1 | NAS01 | 1G | Access | VLAN 10 |
-| 3 | pihole02 (backup, Pi 3) | only NIC | pihole02 | 100M | Access | VLAN 10 |
+| 3 | Available (Servers) — was pihole02 (Pi 3, retired 2026-12-14) | — | — | down | Access | VLAN 10 |
 | 4 | vm01 | enp0s31f6 | VM01 | 1G | Access | VLAN 10 |
 | 5 | pihole01 (primary, Pi 4) | only NIC | pihole01 | 1G | Access | VLAN 10 |
-| 6 | log01 (eno1) | eno1 | log01 | 1G | Access | VLAN 10 |
+| 6 | vm02 (eno1; was log01) — also backup DNS .11 | eno1 | log01 | 1G | Access | VLAN 10 |
 | 7 | nas01 iDRAC (192.168.10.19) | iDRAC dedicated port | iDRAC(NAS01) | 1G | Access | VLAN 10 |
 | 8 | Available (Servers) | — | — | down | Access | VLAN 10 |
 | 9-11 | Available (quick plug-in) | — | — | down | Access | VLAN 20 Guest |
@@ -62,10 +62,10 @@ Multi-NIC devices, with the NICs that are *not* cabled to this switch:
 | | em3 | | break-glass, normally unplugged |
 | nas01 (Dell T330, 2 NICs seen by the OS; not 4) | eno1 | 10:98:36:b4:ab:39 | **switch port 2** |
 | | eno2 | 10:98:36:b4:ab:3a | not cabled |
-| log01 | eno1 | 80:ee:73:e4:60:93 | **switch port 6** |
+| vm02 (was log01) | eno1 | 80:ee:73:e4:60:93 | **switch port 6** |
 | | enp2s0 | 80:ee:73:e4:60:92 | not cabled (no IP) |
 
-pihole02 at 100M is expected: the Pi 3's Ethernet is 100 Mbit.
+Port 3's switch name still reads `pihole02` on the Aruba until it is renamed; the Pi was retired 2026-12-14.
 
 ## Unused Ports
 
@@ -93,10 +93,10 @@ Re-check it against this table if a port is moved or renamed.
 |------|--------|---------|---------|---------|---------|---------|----------|
 | 1 (Router) | **U** | T | T | T | T | T | T |
 | 2 (NAS01) | — | **U** | — | — | — | — | — |
-| 3 (pihole02) | — | **U** | — | — | — | — | — |
+| 3 (free, was pihole02) | — | **U** | — | — | — | — | — |
 | 4 (VM01) | — | **U** | — | — | — | — | — |
 | 5 (pihole01) | — | **U** | — | — | — | — | — |
-| 6 (log01) | — | **U** | — | — | — | — | — |
+| 6 (vm02) | — | **U** | — | — | — | — | — |
 | 7 (NAS01 iDRAC) | — | **U** | — | — | — | — | — |
 | 8 (Available) | — | **U** | — | — | — | — | — |
 | 9-11 (Available) | — | — | — | **U** | — | — | — |
@@ -364,7 +364,7 @@ Or CLI: `write memory`
 
 The HPE Aruba 2530 running ProVision YA firmware **does not support native syslog forwarding**. The only remote event notification mechanism is SNMP traps.
 
-To capture switch logs centrally, SNMP traps would need to be enabled on the switch and a trap receiver (e.g. `snmptrapd`) would need to be configured on `log01` (192.168.10.22) to ingest them. This has not been implemented.
+To capture switch logs centrally, SNMP traps would need to be enabled on the switch and a trap receiver (e.g. `snmptrapd`) would need to be configured on `vm02` (192.168.10.22, was log01) to ingest them. This has not been implemented.
 
 ---
 

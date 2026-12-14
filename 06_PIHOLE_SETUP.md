@@ -16,9 +16,12 @@ configuration, and verification.
 | Role | Device | OS | IP | Switch Port | Tailscale Name |
 |------|--------|----|----|-------------|----------------|
 | **Primary** | Raspberry Pi 4 | NixOS | 192.168.10.10 | SW01 Port 2 → VLAN 10 | `pihole01` |
-| **Backup** | Raspberry Pi 3 | NixOS | 192.168.10.11 | SW01 Port 3 → VLAN 10 | `pihole02` |
+| **Backup** | vm02 (Shuttle Zingbox, x86; ex-log01) | NixOS | 192.168.10.11 (second static address; .22 is its own) | SW01 Port 6 → VLAN 10 | `vm02` |
 
-Both units land on VLAN 10 (SERVERS, 192.168.10.0/24). Gateway: 192.168.10.1
+The backup was a Raspberry Pi 3 (`pihole02`) until 2026-12-14. It was retired because of a
+damaged power connector, and vm02 took over its address, so clients and DHCP saw no change.
+
+Both land on VLAN 10 (SERVERS, 192.168.10.0/24). Gateway: 192.168.10.1
 
 ---
 
@@ -45,8 +48,9 @@ addresses directly — clients query Pi-hole directly, bypassing OPNsense.
 
 ## What NixOS Manages
 
-The following are declared in `nixos/` (see `fkadriver/nixos` repo, `modules/pihole.nix`)
-and deployed with `./scripts/deploy-piholes.sh` from latitude or vm01:
+The following are declared in `nixos/` (see `fkadriver/nixos` repo: `modules/pihole.nix` for
+both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
+`./scripts/deploy-piholes.sh` from latitude or vm01; vm02 with a normal `nixos-rebuild`:
 
 - Pi-hole FTL (v6) installation and service management (`pihole-ftl.service`)
 - Static IP addresses (192.168.10.10 / .11)
@@ -55,10 +59,10 @@ and deployed with `./scripts/deploy-piholes.sh` from latitude or vm01:
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
 - Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only the Cync overrides; every LAN name comes from OPNsense. `warthog-royal.ts.net` is forwarded to MagicDNS (100.100.100.100 on each Pi's tailscaled), so tailnet names come only from Tailscale and always answer with the 100.x address (2026-12-06; the LAN overrides for `opnsense` and `unifi` were removed). Home Assistant relies on this for `unifi.warthog-royal.ts.net`
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
-- Tailscale + `tailscale serve` (exposes web UI at `https://pihole0x.<tailnet>.ts.net`)
+- Tailscale + `tailscale serve` (exposes web UI at `https://pihole01.<tailnet>.ts.net` / `https://vm02.<tailnet>.ts.net`)
 - Web UI password from Bitwarden via sops-nix (`pihole-set-password.service`)
 - Blocklists: Hagezi Multi (block) + Hagezi Referral Native (allow)
-- rsyslog forwarding to `log01.warthog-royal.ts.net` — a transitional relay; pending
+- rsyslog forwarding to the syslog bridge `vm02.warthog-royal.ts.net` (was log01) — a transitional relay; pending
   move to the universal collector `syslog.warthog-royal.ts.net:5515` (nas01), see
   [08_SECURITY_HARDENING.md](08_SECURITY_HARDENING.md#outstanding--todo)
 
@@ -154,7 +158,7 @@ visibility in DHCP logs.
 |-------|---------|--------|
 | MAC | (from `ip link show eth0` on Pi) | — |
 | IP | `192.168.10.10` | `192.168.10.11` |
-| Hostname | `pihole01` | `pihole02` |
+| Hostname | `pihole01` | — (vm02 holds .11 statically; no entry) |
 
 Click **Save** → **Apply**
 
@@ -181,7 +185,7 @@ After Pi-holes join the tailnet (handled by NixOS):
 
 1. Go to `https://login.tailscale.com/admin/machines`
 2. For each Pi-hole:
-   - Verify machine name matches `pihole01` / `pihole02`
+   - Verify machine name matches `pihole01` / `vm02`
    - **Edit tags** → add `tag:device`
    - **Disable key expiry**
 
@@ -206,7 +210,7 @@ Access via Tailscale (HTTPS — provided by `tailscale-serve-pihole.service`):
 | Pi-hole | URL |
 |---------|-----|
 | Primary | `https://pihole01.warthog-royal.ts.net` |
-| Backup | `https://pihole02.warthog-royal.ts.net` |
+| Backup | `https://vm02.warthog-royal.ts.net/admin` |
 
 Or from SERVERS VLAN: `http://192.168.10.10`
 
@@ -332,7 +336,7 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
 [ ] Pi-hole backup resolves DNS (dig @192.168.10.11 google.com +short)
 [ ] Source IPs visible in Pi-hole query log (device IPs, not router IP)
 [ ] Tailscale admin: pihole01 tagged tag:device, key expiry disabled
-[ ] Tailscale admin: pihole02 tagged tag:device, key expiry disabled
+[ ] Tailscale admin: vm02 tagged tag:device, key expiry disabled
 [ ] Tailscale DNS configured: global nameserver 192.168.10.10
 [ ] Web UI accessible at https://pihole01.warthog-royal.ts.net
 ```
@@ -410,4 +414,4 @@ See `fkadriver/nixos` → `docs/pihole-deployment.md` for full bootstrap and fir
 
 - [03_VLAN_CONFIG.md](03_VLAN_CONFIG.md) — DHCP ranges per VLAN
 - [05_FIREWALL_RULES.md](05_FIREWALL_RULES.md) — DNS firewall rules (Pi_hole_DNS alias)
-- `fkadriver/nixos` repo → `modules/pihole.nix` — NixOS configuration for pihole01 and pihole02
+- `fkadriver/nixos` repo → `modules/pihole.nix` — NixOS configuration for pihole01 and vm02 (`modules/pihole-pi.nix` adds the Pi-only parts)

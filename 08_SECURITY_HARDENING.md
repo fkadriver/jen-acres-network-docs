@@ -453,7 +453,7 @@ Check the firewall logs for blocked attempts:
 
 ### Configure Centralized Logging
 
-Forward OPNsense logs to `log01` (syslog server) via Tailscale for centralized monitoring.
+Forward OPNsense logs to `vm02` (the LAN syslog bridge; it was `log01` until 2026-12-14, same box) via Tailscale for centralized monitoring.
 
 **Navigation**: System → Settings → Logging / targets
 
@@ -464,10 +464,10 @@ Forward OPNsense logs to `log01` (syslog server) via Tailscale for centralized m
 | **Transport** | UDP(4) |
 | **Applications** | `audit,configd.py,dhcpd,dhcrelay,dnsmasq,filterlog,firewall,dpinger,hostwatch,charon,kea-dhcp4,kernel,ntp,ntpd,openvpn,pkg,suricata,wireguard` |
 | **Levels** | `info,notice,warn,err,crit,alert,emerg` |
-| **Hostname** | `log01.warthog-royal.ts.net` |
+| **Hostname** | `vm02.warthog-royal.ts.net` (was `log01.warthog-royal.ts.net`, which stopped resolving on 2026-12-14) |
 | **Port** | `514` |
 | **RFC 5424** | ✓ enabled |
-| **Description** | `Log everything except DEBUG to log01` |
+| **Description** | `Log everything except DEBUG to vm02` |
 
 **Click:** Save → Apply
 
@@ -480,11 +480,11 @@ Forward OPNsense logs to `log01` (syslog server) via Tailscale for centralized m
 >    With accept-dns enabled on OPNsense/FreeBSD, tailscaled fails to read the system
 >    DNS configuration and its MagicDNS resolver returns SERVFAIL for all queries.
 >
-> Received logs land on `log01` under `/var/log/remote/OPNsense.internal/<program>.log`.
+> Received logs land on `vm02` under `/var/log/remote/OPNsense.internal/<program>.log`.
 >
-> **`log01` is a relay here, not the final destination.** The fleet-wide collector is
+> **`vm02` is a relay here, not the final destination.** The fleet-wide collector is
 > now `syslog.warthog-royal.ts.net:5515` (rsyslog + Tailscale sidecar, currently on
-> nas01); every NixOS host forwards there directly. `log01` stays as a transitional
+> nas01); every NixOS host forwards there directly. `vm02` (ex-`log01`) stays as a transitional
 > receiver that relays on to it, for devices that can't be repointed yet — OPNsense
 > and Pi-hole. Moving them is tracked below.
 
@@ -676,25 +676,58 @@ Configure alerts for:
 
 ## Outstanding / TODO
 
-Repoint the last direct-to-`log01` senders at the universal collector
-(`syslog.warthog-royal.ts.net:5515`) so `log01`'s transitional receiver+relay can be
+### OPNsense changes for the 2026-12-14 fleet rebalance
+
+On 2026-12-14 Wazuh moved from log01 to vm01, log01 was renamed **vm02** (same
+machine, same MAC, static now), and the Pi 3B **pihole02 was retired**: vm02 is the
+backup Pi-hole and holds 192.168.10.11 as a second static address. See the nixos repo
+(`hosts/vm02`, `modules/syslog-bridge.nix`, TODO.md §2) for the host side.
+
+- [ ] **Logging target (required).** System → Settings → Logging / targets: change
+      Hostname `log01.warthog-royal.ts.net` → `vm02.warthog-royal.ts.net` and the
+      Description to `Log everything except DEBUG to vm02`. The old name no longer
+      resolves. Logs still arrive only because syslogd resolved it at startup and vm02
+      kept the same Tailscale IP. The next syslogd restart, firmware update or
+      reboot would silently stop OPNsense logging.
+- [ ] **Dnsmasq host entries** (Services → Dnsmasq DNS & DHCP → Hosts, see
+      [03_VLAN_CONFIG.md](03_VLAN_CONFIG.md#step-4-add-static-dhcp-mappings)):
+  - rename `log01` (80:ee:73:e4:60:93, 192.168.10.22) → `vm02`, so
+    `vm02.servers.internal` resolves. vm02 is static now, but the entry keeps the
+    name and address reserved.
+  - delete `pihole02` (b8:27:eb:d4:91:e6, 192.168.10.11). The Pi is gone, and .11 is a
+    static second address on vm02.
+  - delete `log01 (2nd NIC)` (80:ee:73:e4:60:92, 192.168.10.23). That NIC is
+    uncabled and forced down, and the entry gave `log01.servers.internal` a dead
+    second A record (.23) that broke the installer's live log on 2026-12-07.
+- [ ] **NetFlow: no change.** Reporting → NetFlow destination is an IP
+      (192.168.10.22:2055), and vm02 kept it. Flows were verified arriving on
+      2026-12-14.
+- [ ] **No change** to DHCP option 6 (`192.168.10.10,192.168.10.11`) or the
+      `Pi_hole_DNS` alias: same addresses, and .11 now answers from vm02.
+- [ ] Tailscale admin console: remove the offline `pihole02` node.
+- [ ] Not OPNsense, same pass: rename Aruba port names 3 (`pihole02` → free) and 6
+      (`log01` → `vm02`), see [04_SWITCH_CONFIG.md](04_SWITCH_CONFIG.md).
+
+Repoint the last direct-to-bridge senders (`vm02`, was `log01`) at the universal collector
+(`syslog.warthog-royal.ts.net:5515`) so the transitional receiver+relay can be
 retired and there is one syslog target fleet-wide.
 
-- [ ] **OPNsense** — change the Logging target above from `log01.warthog-royal.ts.net`
+- [ ] **OPNsense** — change the Logging target above from `vm02.warthog-royal.ts.net`
       / UDP 514 to `syslog.warthog-royal.ts.net` / 5515. Note the transport change:
-      `log01` listens on both UDP and TCP 514, but every NixOS sender reaches the
+      `vm02` listens on both UDP and TCP 514, but every NixOS sender reaches the
       collector over **TCP** (`protocol="tcp"`), so switch OPNsense's Transport to
       TCP rather than assuming UDP(4) carries over — whether the collector also
       accepts UDP on 5515 is defined in the syslog-tailscale repo, not here. Verify
       logs arrive before removing the old target; the two MagicDNS prerequisites
       above still apply.
-- [ ] **Pi-hole** — `target=` in `modules/pihole.nix`'s rsyslog `omfwd` action (nixos
-      repo), currently `log01.warthog-royal.ts.net`. See
+- [ ] **Pi-hole** — `target=` in `modules/pihole-pi.nix`'s rsyslog `omfwd` action (nixos
+      repo), currently `vm02.warthog-royal.ts.net` (pihole01 only; vm02's own Pi-hole
+      feeds the bridge locally). See
       [06_PIHOLE_SETUP.md](06_PIHOLE_SETUP.md).
 - [ ] Confirm both arrive under `/var/log/remote/` on nas01 and are ingested by Wazuh
       once, not double-counted via the old relay path.
-- [ ] Once both are moved, drop the relay action from `hosts/log01/default.nix` (nixos
-      repo) — it exists only for these two devices.
+- [ ] Once both are moved, drop the relay action from `modules/syslog-bridge.nix` (nixos
+      repo) — it exists only for these two devices (and the installer ISO's live log).
 
 > The Aruba 2530 switches are *not* part of this — their YA firmware has no syslog
 > forwarding at all, only SNMP traps. See [04_SWITCH_CONFIG.md](04_SWITCH_CONFIG.md).

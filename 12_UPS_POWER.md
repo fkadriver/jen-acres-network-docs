@@ -11,11 +11,11 @@ hardware specs in `~/git/nixos` and the switch config doc, not guesses. Pairs wi
 | nas01 | Dell PowerEdge T330, Xeon E3-1270 v5 (80W), 5 spinning drives (1×500GB + 3×4TB + 1×18TB) | **70W measured** via iDRAC `racadm getsensorinfo` (2026-10-07) — System Board Pwr Consumption 70W, PS1 0.6A/120V≈72W, PS2 idle/standby (confirms redundant PSUs, only one active). Original 120–180W estimate was too high; this reading is at low/idle-ish load (CPU 37°C, fan at 20% PWM, only 1 of 4 DIMM slots populated) — expect it to climb somewhat under a ZFS scrub or simultaneous drive spin-up, but 70W is a solid real-world anchor rather than a guess |
 | vm01 | Dell Latitude E7270, headless | ~15–20W |
 | OPNsense router | Protectli FW41 | ~6W idle (documented spec, see [01_OPNSENSE_INSTALLATION.md](01_OPNSENSE_INSTALLATION.md)) |
-| log01 | Shuttle Zingbox, Celeron (Jasper Lake-class) | ~10–15W |
+| vm02 (was log01) | Shuttle Zingbox, Celeron N4000 | ~10–15W |
 | Aruba 2530-24G switch + 2× UniFi U6-Pro APs | Switch baseline + 42W of 195W PoE budget actually used (see [04_SWITCH_CONFIG.md](04_SWITCH_CONFIG.md)) | ~70–85W |
 | sands-bak01 | HP ProDesk 600 G4 Desktop Mini | ~15–25W |
 | 15" Compaq monitor | LCD, confirmed | ~20–30W |
-| pihole01 + pihole02 | 2× Raspberry Pi 3B | ~5W each, ~10W total |
+| pihole01 | Raspberry Pi 4B (pihole02, a Pi 3B, retired 2026-12-14) | ~5W |
 | Starlink Gen 5 dish + Gen 3 router | Dish is outdoors, powered over its cable from the router's PSU in the closet — the whole kit draws through one closet outlet | Dish **21W measured** (Starlink app, 15-min average, 2026-11-15). The app reports dish power only, so add an estimated ~10–15W for the Gen 3 router: **~30–40W typical**. Snow-melt heating will push it much higher; budgeted at ~100W peak until there's a winter reading |
 | T-Mobile 5G gateway | Tier2 cellular backup WAN ([10_STARLINK_MULTIWAN.md](10_STARLINK_MULTIWAN.md)) | **~10–15W typical** (T-Mobile publishes 10–14W ready-state across its gateway models), 45W theoretical max |
 
@@ -55,7 +55,7 @@ outlet, which is also what makes the outlet count work.
 | Battery 1 | **nas01 PSU1**, plugged in directly (no strip) |
 | Battery 2 | **nas01 PSU2**, plugged in directly (optional: same UPS, so it only protects against a PSU failure, not a power-feed failure) |
 | Battery 3 | **Network strip** (the reset button): Aruba switch (+ AP PoE), OPNsense, Starlink router/PSU, T-Mobile gateway, Pi-holes. ~125–155W typical, up to ~250W at peak |
-| Battery 4 | **Server strip**: vm01, log01, sands-bak01. ~40–65W |
+| Battery 4 | **Server strip**: vm01, vm02 (was log01), sands-bak01. ~40–65W |
 | Battery 5–6 | Spare |
 | Surge-only | 15" Compaq monitor (doesn't need battery) |
 

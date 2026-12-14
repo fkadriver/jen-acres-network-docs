@@ -58,7 +58,7 @@ Complete network configuration for x86 quad-port router running **OPNsense 26.7.
   - Managed via UniFi Controller on vm01 (192.168.10.21)
   - SSIDs: Secure (VLAN 11), Guest (VLAN 20), IoT (VLAN 21)
 - **Pi-hole Primary**: Raspberry Pi 4 (192.168.10.10, DNS server)
-- **Pi-hole Backup**: Raspberry Pi 3 (192.168.10.11, redundant DNS server)
+- **Pi-hole Backup**: vm02 (192.168.10.11, x86 server, also the LAN syslog bridge; the Pi 3 pihole02 was retired 2026-12-14)
 
 ## Features
 
