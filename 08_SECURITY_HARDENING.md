@@ -683,12 +683,11 @@ machine, same MAC, static now), and the Pi 3B **pihole02 was retired**: vm02 is 
 backup Pi-hole and holds 192.168.10.11 as a second static address. See the nixos repo
 (`hosts/vm02`, `modules/syslog-bridge.nix`, TODO.md §2) for the host side.
 
-- [ ] **Logging target (required).** System → Settings → Logging / targets: change
-      Hostname `log01.warthog-royal.ts.net` → `vm02.warthog-royal.ts.net` and the
-      Description to `Log everything except DEBUG to vm02`. The old name no longer
-      resolves. Logs still arrive only because syslogd resolved it at startup and vm02
-      kept the same Tailscale IP. The next syslogd restart, firmware update or
-      reboot would silently stop OPNsense logging.
+- [x] **Logging target (required).** Done 2026-12-14: Hostname
+      `log01.warthog-royal.ts.net` → `vm02.warthog-royal.ts.net`, Description
+      `Log everything except DEBUG to vm02` (config.xml edited directly, backup
+      `/conf/backup/config-manual-syslog-vm02-20261214154454.xml`), then
+      `configctl syslog restart`. Logs confirmed landing on vm02 afterwards.
 - [ ] **Dnsmasq host entries** (Services → Dnsmasq DNS & DHCP → Hosts, see
       [03_VLAN_CONFIG.md](03_VLAN_CONFIG.md#step-4-add-static-dhcp-mappings)):
   - rename `log01` (80:ee:73:e4:60:93, 192.168.10.22) → `vm02`, so
