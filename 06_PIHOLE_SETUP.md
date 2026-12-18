@@ -55,19 +55,28 @@ both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
 - Pi-hole FTL (v6) installation and service management (`pihole-ftl.service`)
 - Static IP addresses (192.168.10.10 / .11)
 - DNS listening mode (`ALL` — required for cross-VLAN access)
-- Upstream DNS: **Quad9** (`9.9.9.9`, `149.112.112.112`) with DNSSEC enabled
+- Upstream DNS: **Cloudflare malware-blocking** (`1.1.1.2`, `1.0.0.2`) with Google `8.8.8.8` as fallback, DNSSEC enabled
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
 - Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only the Cync overrides; every LAN name comes from OPNsense. `warthog-royal.ts.net` is forwarded to MagicDNS (100.100.100.100 on each Pi's tailscaled), so tailnet names come only from Tailscale and always answer with the 100.x address (2026-12-06; the LAN overrides for `opnsense` and `unifi` were removed). Home Assistant relies on this for `unifi.warthog-royal.ts.net`
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
 - Tailscale + `tailscale serve` (exposes web UI at `https://pihole01.<tailnet>.ts.net` / `https://vm02.<tailnet>.ts.net`)
 - Web UI password from Bitwarden via sops-nix (`pihole-set-password.service`)
-- Blocklists: Hagezi Multi (block) + Hagezi Referral Native (allow)
+- Blocklists: Hagezi Multi + Hagezi native Samsung/Roku/Apple (block), plus personal block/allow lists from
+  [`fkadriver/pihole-lists`](https://github.com/fkadriver/pihole-lists). The Hagezi Referral Native allowlist was
+  dropped 2026-12-18 (it un-blocked sponsored-link redirectors such as `ad.doubleclick.net`)
+- Domain edits from the web UI or the Pi-hole Remote app are synced to GitHub and between the two Pi-holes
+  (`pihole-lists-sync`, see [Domain edits sync](#domain-edits-sync-web-ui--phone-app))
+- FTL's own NTP client is off (`ntp.sync.active = false`); systemd-timesyncd keeps the clock. It warned in the web UI
+  on every Starlink-induced pool.ntp.org timeout (2026-12-18)
+- dnsmasq: `dns-forward-max=500` (the default 150 overflowed during Starlink upstream stalls) and
+  `trust-anchor=internal` (stops the "negative DS reply" warning for the never-delegated `.internal` TLD)
 - rsyslog forwarding to the syslog bridge `vm02.warthog-royal.ts.net` (was log01) — a transitional relay; pending
   move to the universal collector `syslog.warthog-royal.ts.net:5515` (nas01), see
   [08_SECURITY_HARDENING.md](08_SECURITY_HARDENING.md#outstanding--todo)
 
 > Do not configure these settings via the Pi-hole web UI — NixOS will overwrite them on
-> the next rebuild.
+> the next rebuild. Individual allow/deny **domains** are the exception: add those in the web UI
+> or the phone app, and they are synced (see below).
 
 ---
 
@@ -253,7 +262,21 @@ NixOS manages these lists (do not add/remove here — NixOS owns them):
 | Type | Name | URL |
 |------|------|-----|
 | Block | Hagezi Multi | `https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/multi.txt` |
-| Allow | Hagezi Referral Native | `https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/whitelist-referral-native.txt` |
+| Block | Hagezi native Samsung / Roku / Apple | `https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/native.{samsung,roku,apple}.txt` |
+| Block | Personal blocklist | `https://raw.githubusercontent.com/fkadriver/pihole-lists/main/block.txt` |
+| Allow | Personal allowlist | `https://raw.githubusercontent.com/fkadriver/pihole-lists/main/allow.txt` |
+| Block / Allow | The *other* Pi-hole's synced domains | `https://raw.githubusercontent.com/fkadriver/pihole-lists/main/<host>/{block,allow}.txt` |
+
+The Hagezi Referral Native allowlist was removed on 2026-12-18. `pihole-ftl-setup` only ever adds
+lists, so retired ones are listed in `removedLists` in `modules/pihole.nix`, which deletes them on
+each start.
+
+Note that Hagezi Multi blocks Doubleclick's ad-serving subdomains (`googleads.g.`, `stats.g.`,
+`securepubads.g.`) but not bare `doubleclick.net` or `ad.doubleclick.net`; the latter is in the
+personal blocklist.
+
+To change the personal lists, edit `allow.txt` / `block.txt` in `fkadriver/pihole-lists` and push.
+Pi-hole picks the change up at the next gravity update (weekly), or run Tools → Update Gravity.
 
 To add extra lists without NixOS managing them, use the web UI — they persist in `gravity.db`
 but won't appear in `pihole.nix`. After adding: **Navigation**: Tools → Update Gravity → **Update**
@@ -270,6 +293,35 @@ Pi-hole groups allow different blocking rules per VLAN.
 4. **Tools → Update Gravity**
 
 SERVERS/WIFI_SECURE clients remain in `Default` group with standard blocking.
+
+### Domain edits sync (web UI / phone app)
+
+Pi-hole v6 has no change hook, so `modules/pihole-lists-sync.nix` (in `fkadriver/nixos`, imported
+by `pihole.nix`) watches `/var/lib/pihole/gravity.db` with a systemd path unit, with a 15-minute
+timer as backup. About 30 s after a domain is added, removed or toggled in the web UI or Pi-hole
+Remote, it exports that host's domain entries to `<host>/` in `fkadriver/pihole-lists` and pushes
+if anything changed:
+
+| File | Contents |
+|------|----------|
+| `<host>/allow.txt`, `<host>/block.txt` | exact allow / deny entries; the other Pi-hole subscribes to these |
+| `<host>/allow-regex.txt`, `<host>/block-regex.txt` | regex entries, record only (Pi-hole lists can't hold regexes) |
+
+When the job sees that the other host's export changed, it runs `pihole -g`, so a domain added on
+one Pi-hole is active on the other within about 15 minutes. Each host subscribes only to the
+other's files, so deleting a domain takes effect on that host immediately.
+
+Pushes use Scott's own GitHub key (`~scott/.ssh/id_ed25519_github` from Bitwarden). By design no
+other key, deploy key included, can write to the repo (the repo is public, so anyone can read it).
+Commits show as Scott, with messages like `pihole01: domain list change (pihole-lists-sync)`.
+
+Check or trigger it:
+
+```bash
+systemctl status pihole-lists-sync.path pihole-lists-sync.timer
+sudo systemctl start pihole-lists-sync    # export now
+git -C ~/.local/state/pihole-lists-sync log --oneline -5
+```
 
 ---
 
@@ -297,9 +349,9 @@ drill google.com @192.168.10.11    # backup
 nslookup google.com
 # Server should show 192.168.10.10
 
-# Test ad blocking
-nslookup doubleclick.net
-# Should return 0.0.0.0 or NXDOMAIN
+# Test ad blocking (bare doubleclick.net is not on the lists, see above)
+nslookup googleads.g.doubleclick.net
+# Should return the Pi-hole's own IP (192.168.10.10 or .11): blocking mode is IP
 ```
 
 ### Verify Source IPs in Pi-hole
