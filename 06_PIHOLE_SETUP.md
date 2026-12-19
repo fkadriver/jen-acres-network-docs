@@ -271,6 +271,13 @@ The Hagezi Referral Native allowlist was removed on 2026-12-18. `pihole-ftl-setu
 lists, so retired ones are listed in `removedLists` in `modules/pihole.nix`, which deletes them on
 each start.
 
+`pihole-ftl-setup` (which adds and removes the lists) re-runs on every rebuild that changes it, and
+whenever `pihole-ftl` restarts (`RemainAfterExit` + `PartOf=pihole-ftl.service`, 2026-12-18).
+Before that it was an inactive oneshot after boot, which a rebuild never restarts: list changes
+silently waited for the next FTL restart, and vm02 never subscribed to pihole01's synced allowlist
+until the unit was restarted by hand. If a list change ever seems not to apply, check
+`systemctl status pihole-ftl-setup` shows `active (exited)` and restart it.
+
 Note that Hagezi Multi blocks Doubleclick's ad-serving subdomains (`googleads.g.`, `stats.g.`,
 `securepubads.g.`) but not bare `doubleclick.net` or `ad.doubleclick.net`; the latter is in the
 personal blocklist.
@@ -308,8 +315,17 @@ if anything changed:
 | `<host>/allow-regex.txt`, `<host>/block-regex.txt` | regex entries, record only (Pi-hole lists can't hold regexes) |
 
 When the job sees that the other host's export changed, it runs `pihole -g`, so a domain added on
-one Pi-hole is active on the other within about 15 minutes. Each host subscribes only to the
+one Pi-hole is active on the other within about 6–20 minutes. Each host subscribes only to the
 other's files, so deleting a domain takes effect on that host immediately.
+
+Before running `pihole -g`, the job waits until the other host's commit is 330 s old:
+`raw.githubusercontent.com` caches files for up to 5 minutes (`Cache-Control: max-age=300`), and
+a gravity update right after the push downloaded the old copy (found in testing, 2026-12-18).
+While it waits the unit stays active, so a domain edit on this host during that window is exported
+by the next timer run instead of within 30 s.
+
+Only individual domains are synced. A list *subscription* added in the app or web UI (Lists /
+Adlists) is not exported; that is deliberate.
 
 Pushes use Scott's own GitHub key (`~scott/.ssh/id_ed25519_github` from Bitwarden). By design no
 other key, deploy key included, can write to the repo (the repo is public, so anyone can read it).
@@ -321,7 +337,11 @@ Check or trigger it:
 systemctl status pihole-lists-sync.path pihole-lists-sync.timer
 sudo systemctl start pihole-lists-sync    # export now
 git -C ~/.local/state/pihole-lists-sync log --oneline -5
+sudo journalctl -u pihole-lists-sync -n 20   # pushes, cache waits, gravity updates
 ```
+
+End-to-end test (2026-12-18): an allow added from Pi-hole Remote on pihole01 was pushed within
+seconds, active on vm02 after the cache wait, and its removal propagated the same way.
 
 ---
 
