@@ -38,7 +38,7 @@ Pi-hole Primary     Pi-hole Backup
   │                     │
   └────────┬────────────┘
            │ Upstream DNS (DNSSEC)
-       9.9.9.9 / 149.112.112.112 (Quad9)
+       1.1.1.3 / 1.0.0.3 (Cloudflare Family)
 ```
 
 Pi-hole sees **actual client IPs** (not the router IP) because Dnsmasq DHCP hands out the Pi-hole
@@ -55,13 +55,14 @@ both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
 - Pi-hole FTL (v6) installation and service management (`pihole-ftl.service`)
 - Static IP addresses (192.168.10.10 / .11)
 - DNS listening mode (`ALL` — required for cross-VLAN access)
-- Upstream DNS: **Cloudflare malware-blocking** (`1.1.1.2`, `1.0.0.2`) with Google `8.8.8.8` as fallback, DNSSEC enabled
+- Upstream DNS: **Cloudflare Family** (`1.1.1.3`, `1.0.0.3`: malware and adult-content blocking) with DNSSEC enabled. No unfiltered fallback (the old `8.8.8.8` upstream was dropped 2026-12-20)
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
 - Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only the Cync overrides; every LAN name comes from OPNsense. `warthog-royal.ts.net` is forwarded to MagicDNS (100.100.100.100 on each Pi's tailscaled), so tailnet names come only from Tailscale and always answer with the 100.x address (2026-12-06; the LAN overrides for `opnsense` and `unifi` were removed). Home Assistant relies on this for `unifi.warthog-royal.ts.net`
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
 - Tailscale + `tailscale serve` (exposes web UI at `https://pihole01.<tailnet>.ts.net` / `https://vm02.<tailnet>.ts.net`)
 - Web UI password from Bitwarden via sops-nix (`pihole-set-password.service`)
-- Blocklists: Hagezi Multi + Hagezi native Samsung/Roku/Apple (block), plus personal block/allow lists from
+- Blocklists: Hagezi Multi PRO, Threat Intelligence Feeds (medium), DoH/VPN/Proxy bypass, DynDNS and the
+  Samsung/Roku/Apple native lists (block), plus personal block/allow lists from
   [`fkadriver/pihole-lists`](https://github.com/fkadriver/pihole-lists). The Hagezi Referral Native allowlist was
   dropped 2026-12-18 (it un-blocked sponsored-link redirectors such as `ad.doubleclick.net`)
 - Domain edits from the web UI or the Pi-hole Remote app are synced to GitHub and between the two Pi-holes
@@ -132,12 +133,12 @@ Tell DHCP clients to use both Pi-holes for DNS.
 | Interface | Any |
 | Type | Set |
 | Option | `dns-server [6]` |
-| Value | `192.168.10.10,192.168.10.11,8.8.8.8` |
-| Description | Pi-hole DNS servers (primary, backup, Google fallback) |
+| Value | `192.168.10.10,192.168.10.11` |
+| Description | Pi-hole DNS servers (primary, backup) |
 
-> **8.8.8.8 as fallback**: Clients try DNS servers in order. `8.8.8.8` is only reached if
-> both Pi-holes fail to respond. It bypasses ad-blocking but keeps connectivity during
-> Pi-hole outages. Omit if you prefer hard failure over unfiltered DNS.
+> **No public fallback**: `8.8.8.8` was removed from this option. Clients don't reliably
+> try servers in order, so a public resolver here lets them bypass Pi-hole. If both
+> Pi-holes are down, DNS fails rather than going unfiltered.
 
 Click **Save** → **Apply**
 
@@ -261,7 +262,10 @@ NixOS manages these lists (do not add/remove here — NixOS owns them):
 
 | Type | Name | URL |
 |------|------|-----|
-| Block | Hagezi Multi | `https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/multi.txt` |
+| Block | Hagezi Multi PRO (was Multi Normal, `multi.txt`, until 2026-12-20) | `https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/pro.txt` |
+| Block | Hagezi Threat Intelligence Feeds (medium) | `https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/tif.medium.txt` |
+| Block | Hagezi DoH/VPN/Proxy bypass | `https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/doh-vpn-proxy-bypass.txt` |
+| Block | Hagezi DynDNS | `https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/dyndns.txt` |
 | Block | Hagezi native Samsung / Roku / Apple | `https://raw.githubusercontent.com/hagezi/dns-blocklists/refs/heads/main/adblock/native.{samsung,roku,apple}.txt` |
 | Block | Personal blocklist | `https://raw.githubusercontent.com/fkadriver/pihole-lists/main/block.txt` |
 | Allow | Personal allowlist | `https://raw.githubusercontent.com/fkadriver/pihole-lists/main/allow.txt` |
@@ -278,12 +282,17 @@ silently waited for the next FTL restart, and vm02 never subscribed to pihole01'
 until the unit was restarted by hand. If a list change ever seems not to apply, check
 `systemctl status pihole-ftl-setup` shows `active (exited)` and restart it.
 
-Note that Hagezi Multi blocks Doubleclick's ad-serving subdomains (`googleads.g.`, `stats.g.`,
+Note that Hagezi Multi Normal (checked before the 2026-12-20 move to Pro) blocks Doubleclick's ad-serving subdomains (`googleads.g.`, `stats.g.`,
 `securepubads.g.`) but not bare `doubleclick.net` or `ad.doubleclick.net`; the latter is in the
 personal blocklist.
 
 To change the personal lists, edit `allow.txt` / `block.txt` in `fkadriver/pihole-lists` and push.
 Pi-hole picks the change up at the next gravity update (weekly), or run Tools → Update Gravity.
+
+Pro is a trial (started 2026-12-20). If something breaks, allowlist the domain or switch
+back to `multi.txt` in `modules/pihole.nix`. Cync LAN depends on Pi-hole answering
+`cm.gelighting.com`, `cm-sec.gelighting.com` and `cm-ge.xlink.cn` with 192.168.21.21;
+after any list change, check `dig @192.168.10.10 cm.gelighting.com +short`.
 
 To add extra lists without NixOS managing them, use the web UI — they persist in `gravity.db`
 but won't appear in `pihole.nix`. After adding: **Navigation**: Tools → Update Gravity → **Update**
@@ -401,7 +410,7 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
 ```
 [ ] Unbound DNS disabled on OPNsense
 [ ] Dnsmasq listen port = 0 (DHCP only)
-[ ] DHCP option 6 = 192.168.10.10, 192.168.10.11, 8.8.8.8
+[ ] DHCP option 6 = 192.168.10.10, 192.168.10.11 (no public fallback)
 [ ] Pi_hole_DNS alias created
 [ ] Host Discovery enabled (26.1)
 [ ] Pi-hole primary resolves DNS (dig @192.168.10.10 google.com +short)
