@@ -56,7 +56,7 @@ both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
 - Pi-hole FTL (v6) installation and service management (`pihole-ftl.service`)
 - Static IP addresses (192.168.10.10 / .11)
 - DNS listening mode (`ALL` — required for cross-VLAN access)
-- Upstream DNS: **Cloudflare Family** (`1.1.1.3`, `1.0.0.3`: malware and adult-content blocking), reached **over TLS on port 853 through a local Unbound** (`services.unbound` in `modules/pihole.nix`, loopback-only on `127.0.0.1:5335`; FTL's upstream is `127.0.0.1#5335`). No unfiltered fallback. **DNSSEC validation is off** in FTL; see [Upstream DNS and the T-Mobile gateway](#upstream-dns-and-the-t-mobile-gateway)
+- Upstream DNS: **Cloudflare Family** (`1.1.1.3`, `1.0.0.3`: malware and adult-content blocking), reached **over TLS on port 853 through a local Unbound** (`services.unbound` in `modules/pihole.nix`, loopback-only on `127.0.0.1:5335`; FTL's upstream is `127.0.0.1#5335`). No unfiltered fallback. **DNSSEC validation: off on pihole01, on on vm02** (the canary, since 2026-12-20); see [Upstream DNS and the T-Mobile gateway](#upstream-dns-and-the-t-mobile-gateway)
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
 - Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only the Cync overrides; every LAN name comes from OPNsense. `warthog-royal.ts.net` is forwarded to MagicDNS (100.100.100.100 on each Pi's tailscaled), so tailnet names come only from Tailscale and always answer with the 100.x address (2026-12-06; the LAN overrides for `opnsense` and `unifi` were removed). Home Assistant relies on this for `unifi.warthog-royal.ts.net`
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
@@ -115,11 +115,28 @@ dig @127.0.0.1 -p 5335 pornhub.com +short          # 0.0.0.0 = Cloudflare Family
 dig @127.0.0.1 -p 5335 . DNSKEY +dnssec | grep ANSWER   # the big answer arrives
 ```
 
-**DNSSEC is deliberately off** in FTL (`dns.dnssec = false` in `modules/pihole.nix`) and in
-`systemd-resolved` on every NixOS host (`modules/tailscale.nix`). Now that the DNSSEC data
-flows through the forwarder both could be turned back on (`allow-downgrade` on the hosts);
-test on one host first and watch for `failed-auxiliary`. If the gateway's DNS interception is
-ever switched off, the forwarder is still harmless.
+**DNSSEC state.** FTL's `dns.dnssec` defaults to `false` in `modules/pihole.nix`
+(`lib.mkDefault`), so pihole01 stays off. **vm02 overrides it to `true`** in
+`hosts/vm02/default.nix` as the canary (2026-12-20, commit `6720027`), and
+`systemd-resolved` is off on every NixOS host (`modules/tailscale.nix`).
+
+vm02's test, 2026-12-20, through the DoT forwarder:
+- Signed names return the `ad` flag (`cloudflare.com`, `ietf.org`, `nic.cz`,
+  `sigok.verteiltesysteme.net`, `studentaid.gov`); deliberately broken ones
+  (`sigfail.verteiltesysteme.net`, `dnssec-failed.org`) return SERVFAIL, so bad signatures are
+  rejected. All DNSSEC key lookups went to `127.0.0.1#5335`, none to `1.1.1.3` on port 53.
+- Unsigned names, blocking, the Cync override, device names and reverse lookups behave as
+  before.
+- **Side effect:** names Cloudflare Family filters (`pornhub.com`, `xvideos.com`) return
+  SERVFAIL on vm02 instead of the Pi-hole's block address. Cloudflare answers `0.0.0.0` for
+  them and validation rejects that rewritten answer as bogus (`+cd` shows the block address).
+  They are still blocked; clients see a DNS error. pihole01 (validation off) still returns
+  its block address.
+
+Next: let vm02 run a day or two (it must survive its root keys expiring and refreshing over
+the DoT path), then decide whether to turn DNSSEC on for pihole01 and `systemd-resolved`
+(`allow-downgrade`; test one host first and watch for `failed-auxiliary`). Revert vm02 by
+deleting its override line and redeploying.
 
 ## Part 1: OPNsense Integration
 

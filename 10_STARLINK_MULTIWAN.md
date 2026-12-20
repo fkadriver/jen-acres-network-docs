@@ -147,8 +147,9 @@ Side effects of the inline setup:
       on each switch, and a closet dashboard section. Check on the live instance.
 - [ ] Look in the gateway's admin UI for a DNS proxy, content filter or IP passthrough
       setting (see "DNS interception by the gateway").
-- [ ] Turn DNSSEC back on (Pi-holes and `systemd-resolved`) once the DoT path has run for a
-      while; test on one host first.
+- [ ] DNSSEC: vm02's FTL is the canary (on since 2026-12-20; validation works through the
+      DoT forwarder, details in [06_PIHOLE_SETUP.md](06_PIHOLE_SETUP.md)). After a day or two,
+      decide on pihole01 and `systemd-resolved` (still off on every NixOS host).
 - [ ] Rebuild OTworkstation (its `systemd-resolved` still has DNSSEC on).
 - [ ] Decide whether to flag `WAN_DHCP` as the system default gateway, so the default
       route doesn't depend only on `em0`'s DHCP lease.
