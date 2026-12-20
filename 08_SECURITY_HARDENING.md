@@ -453,7 +453,7 @@ Check the firewall logs for blocked attempts:
 
 ### Configure Centralized Logging
 
-Forward OPNsense logs to `vm02` (the LAN syslog bridge; it was `log01` until 2026-12-14, same box) via Tailscale for centralized monitoring.
+Forward OPNsense logs to `vm02` (the LAN syslog bridge; it was `log01` until 2026-12-14, same box) over the LAN for centralized monitoring.
 
 **Navigation**: System → Settings → Logging / targets
 
@@ -464,21 +464,28 @@ Forward OPNsense logs to `vm02` (the LAN syslog bridge; it was `log01` until 202
 | **Transport** | UDP(4) |
 | **Applications** | `audit,configd.py,dhcpd,dhcrelay,dnsmasq,filterlog,firewall,dpinger,hostwatch,charon,kea-dhcp4,kernel,ntp,ntpd,openvpn,pkg,suricata,wireguard` |
 | **Levels** | `info,notice,warn,err,crit,alert,emerg` |
-| **Hostname** | `vm02.warthog-royal.ts.net` (was `log01.warthog-royal.ts.net`, which stopped resolving on 2026-12-14) |
+| **Hostname** | `192.168.10.22` (vm02's own static LAN address; the DNS-service address `.11` also works). Was `vm02.warthog-royal.ts.net` until 2026-12-20, and `log01.warthog-royal.ts.net` before that, which stopped resolving on 2026-12-14 |
 | **Port** | `514` |
 | **RFC 5424** | ✓ enabled |
 | **Description** | `Log everything except DEBUG to vm02` |
 
 **Click:** Save → Apply
 
-> OPNsense uses the Tailscale FQDN directly (not a LAN IP) so logging survives DHCP
-> changes on the syslog host. Two prerequisites for the FQDN to resolve on the firewall:
+> OPNsense sends to vm02's LAN IP, not a name, since 2026-12-20. The firewall's own
+> resolver (`/etc/resolv.conf`) lists its local Unbound first, and Unbound doesn't know
+> `.internal` names, so `vm02.servers.internal` fails in syslog-ng (`getaddrinfo`) even
+> though `drill` finds it. A tailnet name works only while the route to it is healthy:
+> syslog-ng's connected UDP socket was left sourced from the WAN address (`em0`) after
+> vm02's tailnet route changed, and **no firewall logs reached vm02 from about 2026-12-15
+> to 2026-12-20**. The fix was a `service syslog-ng restart` (`configctl syslog restart`
+> only reloads) and the move to the LAN IP, which has no tailnet dependency. The 5 days of
+> filter logs from that gap are not recoverable (NetFlow was unaffected). If the address
+> of vm02 ever changes, update it here.
 >
-> 1. **Unbound Query Forwarding**: forward domain `ts.net` to `100.100.100.100`
->    (Tailscale MagicDNS) — Services → Unbound DNS → Query Forwarding.
-> 2. **Tailscale must not manage system DNS**: `tailscale set --accept-dns=false`.
->    With accept-dns enabled on OPNsense/FreeBSD, tailscaled fails to read the system
->    DNS configuration and its MagicDNS resolver returns SERVFAIL for all queries.
+> Still configured but no longer needed for syslog: Unbound Query Forwarding of `ts.net` to
+> `100.100.100.100` (Services → Unbound DNS → Query Forwarding) and
+> `tailscale set --accept-dns=false` on the firewall. They let OPNsense resolve tailnet
+> names, which a tailnet-FQDN destination would need.
 >
 > Received logs land on `vm02` under `/var/log/remote/OPNsense.internal/<program>.log`.
 >
