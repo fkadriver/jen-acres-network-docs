@@ -362,7 +362,7 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | Hostname | MAC | IP | Interface |
 |----------|-----|----|-----------|
 | aruba2530 | (switch MAC — check label) | 192.168.1.2 | MGMT (LAN) |
-| latitude | 30:24:32:4f:1d:d4 | 192.168.1.99 | MGMT (LAN) |
+| latitude (Dell dock) | 10:65:30:c0:70:3b | 192.168.1.99 | MGMT (LAN) |
 | pihole01 | d8:3a:dd:29:b9:06 | 192.168.10.10 | SERVERS |
 | idrac-NAS01 | 10:98:36:b4:ab:3b | 192.168.10.19 | SERVERS |
 | nas01 (Dell T330) | 10:98:36:b4:ab:39 | 192.168.10.20 | SERVERS |
@@ -379,6 +379,16 @@ next free address from 192.168.10.20 upward (outside the .100-.250 pool):
 | office-ble-proxy (ESPHome) | b8:7b:4d:18:eb:e8 | 192.168.21.30 | HomeAssist |
 | garage-ble-proxy (ESPHome) | 90:64:9b:aa:5a:24 | 192.168.21.31 | HomeAssist |
 | *(other HomeAssist reservations)* | | see the zones table below | HomeAssist |
+
+> **latitude's reservation was re-pointed 2026-12-20.** latitude moved to a new Dell dock,
+> whose Ethernet adapter has its own MAC, `10:65:30:c0:70:3b` (switch port 24, VLAN 1).
+> The reservation used to be `30:24:32:4f:1d:d4`, apparently the old dock passing the
+> laptop's own MAC through; that MAC is now only latitude's Wi-Fi adapter (a VLAN 11
+> lease, `192.168.11.201`). Until the new reservation took effect latitude was on a pool
+> address (`192.168.1.111`); it moves to `.99` at its next lease renewal or
+> reconnect. If the dock changes again, update the MAC on this host entry (Services →
+> Dnsmasq DNS & DHCP → Hosts). Restarting dnsmasq is needed for it to apply.
+
 
 192.168.10.11 (backup DNS) has no entry: since 2026-12-14 it is a static second
 address on vm02, set in its NixOS config (pihole02, the Pi 3B that held it, was

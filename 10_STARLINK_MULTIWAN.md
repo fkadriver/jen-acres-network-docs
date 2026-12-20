@@ -1,61 +1,108 @@
-# Starlink WAN + T-Mobile Cellular Backup
+# Upstream: Starlink behind the T-Mobile gateway
 
-**Status: Starlink-only today, updated 2026-10-20.** Kinetic has been turned off.
-Starlink (`em2`/`opt9`) is the sole internet connection for now — the 50/50
-load-balancing setup documented below (implemented 2026-09-30) was removed the same
-day Kinetic went off, since balancing against a dead link made no sense. A T-Mobile
-Home Internet Backup cellular connection is **planned** as a Tier2 failover (full plan
-in this doc's "T-Mobile Cellular Backup" section below) but isn't cabled/signed up yet.
+**Status: live since 2026-12-20.** The house has one WAN into OPNsense (`em0`). Behind it
+the **T-Mobile 5G gateway sits inline**: Starlink plugs into one of the gateway's two
+Ethernet ports and its other port goes to `em0`. The gateway does the failover itself,
+Starlink while its link works and T-Mobile cellular when it doesn't. OPNsense sees one
+WAN and one gateway, and can't tell which path is active.
 
-**The target chain: Starlink → T-Mobile (failover) → OPNsense `em0`.** Starlink stays
-primary on `em2`/`opt9`; T-Mobile's gateway is not inline with Starlink (it has no
-WAN-in port) — its LAN-out plugs into OPNsense's freed-up `em0` as a second, independent
-WAN interface, and OPNsense's own gateway-group logic decides which one carries traffic.
+```
+Starlink (CGNAT 100.64.0.0/10; router in Bypass mode, inferred)
+   └─► T-Mobile gateway, WAN port         failover: Starlink first, cellular if down
+         └─ LAN port (192.168.12.0/24, gateway 192.168.12.1)
+               └─► OPNsense em0 ("WAN"), DHCP lease 192.168.12.139, default via 192.168.12.1
+```
 
-## Current configuration
+This replaces two earlier descriptions in this doc that were wrong or out of date:
+- Until 2026-12-20 this doc said Starlink was on `em2` and the T-Mobile gateway "has no
+  Ethernet WAN-in port", so failover would live in an OPNsense gateway group with the
+  gateway wired in beside Starlink. The gateway (an Arcadyan TMO-G4AR) does have two
+  ports and can sit inline, so there is no OPNsense gateway group.
+- Starlink was in fact on `em0`, not `em2`. `em2`'s last DHCP lease is from 2026-10-20 and
+  carried the same address and gateway (`100.107.111.148` via `100.64.0.1`) that `em0`
+  later held, so the cable moved on or after that day. The docs weren't updated.
 
-- **System default gateway**: `STARLINK_DHCP` (flipped from `WAN_DHCP` when load
-  balancing was removed — this is what makes Starlink the actual path for any traffic
-  not explicitly policy-routed, including the router's own outbound traffic).
-- **Client-network rules** (LAN, WiFI_Secure, GUEST, SERVERS, HomeAssist, Cailin): no
-  explicit `Gateway` field anymore — removed along with the gateway group, so they
-  fall through to the system default (Starlink). See
-  [05_FIREWALL_RULES.md](05_FIREWALL_RULES.md).
-- **`WAN_BALANCE` gateway group**: deleted. Per the T-Mobile Cellular Backup plan
-  below, it won't be recreated in this shape — the next multi-WAN group will be a
-  Tier1(Starlink)/Tier2(cellular) *failover* group, not a 50/50 balance.
-- **Kinetic (`WAN_DHCP`, `em0`)**: gateway definition and interface config currently
-  left in place, unused (`defaultgw` off). Per the cellular backup plan, `em0` is
-  slated to be **repurposed** as the `CELLULAR` interface (T-Mobile gateway's LAN
-  port wired in) rather than kept around for Kinetic, which isn't expected to come
-  back. `WAN_DHCP`'s old monitor target (Kinetic's own modem, `192.168.254.254` — see
-  "Prior setup" for why a public IP didn't work there) is moot once that happens.
+The original plan is kept at the end for reference. Kinetic has been off since 2026-10-20.
 
-## Starlink interface (`opt9` / `em2`)
+## Which path is carrying traffic
 
-| Setting | Value |
+OPNsense can't see it, so check from outside:
+
+```bash
+curl -s https://ipinfo.io/org     # AS14593 Space Exploration = Starlink
+                                  # AS21928 T-Mobile USA      = cellular
+```
+
+Seen on 2026-12-20: egress was T-Mobile (Kansas City) while the gateway rebooted for a
+firmware update, then went back to Starlink (Omaha) within minutes of it returning.
+`traceroute 1.1.1.1` from the firewall shows `192.168.12.1` (the gateway) and then, on
+Starlink, `100.64.0.1` (Starlink's CGNAT gateway), which also means the Starlink router
+is in Bypass mode (otherwise the second hop would be a private Starlink-router address;
+inferred from the trace, not checked on the router). Not yet cable-pull tested.
+
+## OPNsense configuration
+
+| Item | State |
 |---|---|
-| Description | `STARLINK` |
-| IPv4 Configuration Type | DHCP |
-| Block private networks | off |
-| Block bogon networks | off |
+| `em0` / `WAN` | DHCP from the gateway (`192.168.12.139/24`, 7-day lease). "Block private networks" must stay **off**, since the address is private. "Block bogons" is on and works. |
+| Gateway `WAN_DHCP` (`em0`) | **Monitoring disabled** (2026-12-20). With one path there is nothing to compare, and a monitor can't see which upstream the gateway is using. Its old monitor `192.168.254.254` was Kinetic's modem, so it showed "down, 100% loss" while traffic flowed. No gateway is flagged as the system default: the default route comes from `em0`'s DHCP lease. |
+| `em2` / `STARLINK` | **Disabled** (2026-12-20), still assigned, nothing plugged in, kept for future use. Its gateway `STARLINK_DHCP` is disabled too. Re-enable under Interfaces → STARLINK. |
+| `em3` / `MGMT_Only` | Break-glass port, unchanged. |
+| Outbound NAT | Hybrid, automatic rules for `em0`. |
+| Firewall | Rule 1100 no longer includes WAN (2026-12-20). Rule 1200 ("block clients from `WAN net`") now blocks `192.168.12.0/24`, the gateway's LAN, so clients can't reach the gateway's admin page. See [13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md). |
 
-Unchecking both blocks is required — Starlink's CGNAT range (100.64.0.0/10) reads as
-private/bogon space to OPNsense and the interface will silently lose connectivity
-otherwise. This is the most common Starlink+OPNsense gotcha. Expect a CGNAT address
-(`100.x.x.x/10`), not a public IP, even in Bypass mode — normal, not a misconfiguration.
+Side effects of the inline setup:
+- **Double NAT** (Starlink CGNAT plus the gateway's NAT): no inbound connections. The WAN
+  rule allowing Tailscale UDP 41641 (rule 1300) can't help direct connections from
+  outside, so remote tailnet peers probably fall back to DERP relays. Peers on the LAN
+  still connect directly. Remote latency hasn't been measured.
+- **`192.168.12.0/24` is inside `Secure_Net`** (`192.168.0.0/20`) and inside the range the
+  firewall advertises to Tailscale. Mostly harmless; choosing a gateway LAN subnet outside
+  `192.168.0.0/20` would avoid it, if the gateway allows it.
+- The gateway's DHCP offers itself (`192.168.12.1`) as DNS. The firewall's own resolver
+  did not pick it up, so DNS is still its own Unbound plus the two Pi-holes.
+- The gateway's web UI is at `http://192.168.12.1` and is reachable from the firewall
+  only. Its status JSON (`/TMI/v1/gateway?get=all`) answers without a login and includes
+  the cellular signal: on 2026-12-20, 4G band 12, 4 bars, RSRP -97 dBm.
+- The cellular plan caps usage at 100 hours a month (130 GB), per the original plan.
 
-Starlink router must be in **Bypass mode** (IP Passthrough) for this to work —
-without it you get double-NAT and OPNsense sees a private `192.168.1.x`-style lease
-from the Starlink router's own DHCP instead of a CGNAT address.
+## Open items
 
-## T-Mobile Cellular Backup (planned, not yet cabled)
+- [ ] Cable-pull failover test: unplug Starlink from the gateway, confirm egress flips to
+      T-Mobile (AS21928) and back, and see how long each way takes.
+- [ ] Decide whether to flag `WAN_DHCP` as the system default gateway, so the default
+      route doesn't depend only on `em0`'s DHCP lease.
+- [ ] Consider moving the gateway's LAN off `192.168.12.0/24` (inside `Secure_Net`).
+- [ ] Confirm the Starlink router is in Bypass mode.
+- [ ] Remote Tailscale throughput/latency through the double NAT.
+- [ ] Confirm the T-Mobile plan price and cap with the account (the $10/mo discount was
+      never confirmed in the original plan).
+- [x] Kinetic off (2026-10-20); T-Mobile gateway inline and carrying failover (2026-12-20).
+
+## Reference: Starlink interface settings (from when it was on `em2`)
+
+Starlink's CGNAT range (100.64.0.0/10) can look like private/bogon space to OPNsense. When
+Starlink was on `opt9`/`em2`, both "Block private networks" and "Block bogon networks"
+were turned off; the doc warned the interface would silently lose connectivity otherwise.
+`em0` has "block bogons" on and worked that way even when it held Starlink's CGNAT
+address (2026-10 to 2026-12), so the warning may be out of date for this OPNsense
+version; it was written against the old setup. If Starlink is ever plugged straight into
+an OPNsense port again, turn both off anyway, as that is the safe setting. Starlink's router must be in Bypass
+mode (IP passthrough), or OPNsense gets a private lease from the Starlink router.
+
+<details>
+<summary>Superseded: original plan (2026-10-08, T-Mobile as a second OPNsense WAN)</summary>
+
+Kept for the research. It assumed the gateway had no WAN-in port and that failover lived
+in OPNsense; neither turned out to be true, and none of this was implemented.
+
+#### Original plan text
 
 Tracking the plan to add T-Mobile Home Internet Backup (cellular) as pure Tier2
 failover behind Starlink. Research done 2026-10-08, revised same day after confirming
 how T-Mobile's gateway actually works.
 
-### Decision: T-Mobile's own gateway, no third-party router
+##### Decision: T-Mobile's own gateway, no third-party router
 
 **Using T-Mobile Home Internet Backup's included gateway directly** — no third-party
 cellular router. Scott is already a T-Mobile customer, so this should land at
@@ -106,7 +153,7 @@ the 100 hrs/mo (130GB) figure above.
 **Still to confirm:** whether the $10/mo voice-line discount applies automatically to
 Scott's existing T-Mobile account/line, or requires a separate sign-up step.
 
-### OPNsense changes required (not yet implemented)
+##### OPNsense changes required (not yet implemented)
 
 This is a restructuring of the current Starlink-only setup above, not just an
 addition:
@@ -134,7 +181,7 @@ addition:
   did for `em2` — verify, don't assume.
 - Sticky connections (`lb_use_sticky`) are already on network-wide; no change needed.
 
-### Open questions / next steps
+##### Open questions / next steps
 
 - [x] Test T-Mobile cellular signal strength at the house — confirmed acceptable
       (2026-10-08).
@@ -148,6 +195,8 @@ addition:
 - [ ] Live failover test (pull Starlink, confirm cellular picks up) — same cable-pull
       verification pattern used for Starlink/Kinetic above.
 - [ ] Update `STRUCTURE.md`'s WAN description once implemented.
+
+</details>
 
 ## Prior setup: Starlink + Kinetic load balancing (2026-09-30 to 2026-10-20)
 
