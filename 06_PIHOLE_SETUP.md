@@ -28,7 +28,7 @@ Both land on VLAN 10 (SERVERS, 192.168.10.0/24). Gateway: 192.168.10.1
 ## Architecture
 
 ```
-  OPNsense (Dnsmasq DHCP — port 0 disables DNS)
+  OPNsense (Dnsmasq DHCP; Dnsmasq DNS on port 5353 for hostnames only)
        │  DHCP option 6: 192.168.10.10, 192.168.10.11
        │
   ┌────┴────────────────┐
@@ -83,29 +83,39 @@ both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
 
 ## Part 1: OPNsense Integration
 
-### Step 1: Disable Unbound DNS
+### Step 1: Keep Unbound off the client networks
 
-Pi-hole handles all DNS. Unbound must be disabled so it does not compete on port 53.
+Pi-hole handles all client DNS. Unbound stays enabled, but only for the firewall's own
+lookups, so it must not answer on the LAN gateway addresses (an unfiltered resolver every
+client could use instead of Pi-hole).
 
 **Navigation**: Services → Unbound DNS → General
 
-- **Enable**: ✗ (uncheck)
+| Setting | Value |
+|---------|-------|
+| Enable | ✓ |
+| Network Interfaces | **MGMT_Only** only (the physical break-glass port, 192.168.99.1) |
 
-Click **Save** → **Apply**
+Unbound always also binds loopback, so with this setting it listens on `127.0.0.1`, `::1`
+and `192.168.99.1` only. Leaving the selection **empty means all interfaces**, so don't
+clear it. Click **Save** → **Apply**.
 
-> **Does disabling Unbound affect Dnsmasq DHCP?**
+> **Why not disable it?** The firewall's `/etc/resolv.conf` lists `127.0.0.1` (Unbound)
+> first, then the two Pi-holes. Unbound keeps the firewall resolving names (NTP, firmware
+> checks, `ts.net` via its query forwarding to MagicDNS `100.100.100.100`) even when both
+> Pi-holes are down. It does **not** supply hostnames to Pi-hole (see Step 2), and it
+> can't answer LAN reverse lookups itself. Before 2026-12-06 it was the hostname source and was
+> listening on every VLAN gateway; that changed when Pi-hole moved to Dnsmasq on 5353.
+> Floating rule 850 ([13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md)) also blocks port 53 to
+> the gateways, so this is belt and braces.
 >
-> No. They are completely independent:
->
-> | Service | Ports | Affected by Unbound state? |
-> |---------|-------|---------------------------|
-> | Dnsmasq DHCP | UDP 67/68 | Never |
-> | Dnsmasq DNS | UDP/TCP 53 (disabled — port=0) | No conflict |
-> | Unbound DNS | UDP/TCP 53 | — |
->
-> DHCP leases, static mappings, and DHCP options are unaffected regardless of Unbound's state.
+> | Service | Ports | Role |
+> |---------|-------|------|
+> | Dnsmasq DHCP | UDP 67/68 | DHCP for every VLAN |
+> | Dnsmasq DNS | UDP/TCP 5353 | Answers Pi-hole's hostname lookups from DHCP leases |
+> | Unbound DNS | UDP/TCP 53 on loopback + MGMT_Only | The firewall's own resolver |
 
-### Step 2: Configure Dnsmasq for DHCP Only
+### Step 2: Dnsmasq: DHCP plus DNS on port 5353
 
 **Navigation**: Services → Dnsmasq DNS & DHCP → General
 
@@ -114,13 +124,20 @@ Enable **Advanced** mode (top-left toggle).
 | Setting | Value |
 |---------|-------|
 | Enable | ✓ |
-| Listen port | `0` ← disables DNS, keeps DHCP |
+| Listen port | `5353` |
 
 Click **Save** → **Apply**
 
+Pi-hole's conditional forwarding (see Part 3) sends reverse and `<net>.internal` lookups to
+`<gateway>#5353`, and Dnsmasq answers them from the DHCP leases and host entries, which is
+how Pi-hole shows device names (`living-room-tv.iot.internal`) instead of bare IPs. Port
+`53` is left to Unbound on the firewall's own addresses; port `0` would turn Dnsmasq DNS
+off and Pi-hole would lose every hostname.
+
 > **⚠️ 26.1 upgrade note**: OPNsense 26.1 changes the default IPv6 mode to use Dnsmasq.
-> After upgrading, verify this listen port is still `0`. If it was reset to `53`, Pi-hole
-> DNS is bypassed. Check immediately after any firmware upgrade.
+> After a firmware upgrade, check that the listen port is still `5353` (Pi-hole sends its
+> hostname lookups there, so anything else loses every device name) and that Unbound's
+> Network Interfaces setting is still **MGMT_Only**.
 
 ### Step 3: Set DHCP DNS Option
 
@@ -294,6 +311,14 @@ back to `multi.txt` in `modules/pihole.nix`. Cync LAN depends on Pi-hole answeri
 `cm.gelighting.com`, `cm-sec.gelighting.com` and `cm-ge.xlink.cn` with 192.168.21.21;
 after any list change, check `dig @192.168.10.10 cm.gelighting.com +short`.
 
+The `doh-vpn-proxy-bypass` list also contains `||tailscale.com^` (Tailscale is a VPN
+provider), which blocked the Tailscale control plane and DERP relays for every client until
+2026-12-20. The personal allowlist (`allow.txt` in `fkadriver/pihole-lists`) now has exact
+entries for `tailscale.com`, `login`, `controlplane`, `log`, `api` and `pkgs`, plus the DERP relay hostnames
+from `tailscale debug derp-map`. Pi-hole allow lists take exact domains only (ABP `||x^`
+lines are ignored), so a new DERP relay hostname must be added there, or a regex allow
+(`(^|\.)tailscale\.com$`) added in each Pi-hole's web UI (regexes aren't synced).
+
 To add extra lists without NixOS managing them, use the web UI — they persist in `gravity.db`
 but won't appear in `pihole.nix`. After adding: **Navigation**: Tools → Update Gravity → **Update**
 
@@ -388,7 +413,7 @@ nslookup googleads.g.doubleclick.net
 **Navigation**: Dashboard → Query Log
 
 Client IPs should show as `192.168.X.Y` (actual device IPs), not `192.168.1.1` (router IP).
-If you see only the router IP, Dnsmasq DNS listen port is not `0` — check Step 2 above.
+If you see only the router IP, clients are not querying Pi-hole directly: check DHCP option 6 (Step 3) and that Unbound isn't listening on the VLAN gateways (Step 1).
 
 ### Test DNS Failover
 
@@ -408,8 +433,9 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
 ## Checklist
 
 ```
-[ ] Unbound DNS disabled on OPNsense
-[ ] Dnsmasq listen port = 0 (DHCP only)
+[ ] Unbound listens on MGMT_Only + loopback only (not the VLAN gateways)
+[ ] Dnsmasq DNS listen port = 5353 (Pi-hole hostname lookups)
+[ ] Floating rules 850/860/870 enabled (13_FIREWALL_RULESET.md)
 [ ] DHCP option 6 = 192.168.10.10, 192.168.10.11 (no public fallback)
 [ ] Pi_hole_DNS alias created
 [ ] Host Discovery enabled (26.1)
@@ -433,12 +459,18 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
 4. Check firewall allows UDP/TCP 53 from client VLAN to 192.168.10.10
 
 **Pi-hole only shows router IP in query log (not device IPs)**
-1. Dnsmasq listen port must be `0` — if it's `53`, OPNsense is intercepting DNS queries
-2. Navigation: Services → Dnsmasq → General → Advanced → Listen port = `0`
+1. Clients must query Pi-hole directly: check DHCP option 6 (Step 3) on the device's lease.
+2. Unbound must not listen on the VLAN gateways: Services → Unbound DNS → General →
+   Network Interfaces = MGMT_Only. (Floating rule 850 blocks clients from it anyway.)
 
-**Dnsmasq listen port reset after 26.1 upgrade**
-- Check immediately after upgrade: Services → Dnsmasq → General → Advanced → Listen port
-- If reset to `53`, set back to `0` and Save → Apply
+**Device names missing in Pi-hole (bare IPs only)**
+1. Dnsmasq DNS must listen on `5353`: Services → Dnsmasq DNS & DHCP → General → Advanced
+   → Listen port. Test: `dig @192.168.21.1 -p 5353 -x 192.168.21.30 +short` from a Pi-hole.
+2. Check Pi-hole's reverse servers (Part 3) still point at `<gateway>#5353`.
+
+**Dnsmasq listen port or Unbound interfaces reset after a firmware upgrade**
+- Check Services → Dnsmasq DNS & DHCP → General → Advanced → Listen port (`5353`) and
+  Services → Unbound DNS → General → Network Interfaces (MGMT_Only only).
 
 **Pi-hole not blocking**
 1. Run gravity update: `sudo pihole -g` (or Tools → Update Gravity in web UI)

@@ -10,8 +10,8 @@ it whenever a rule, alias or interface changes.
 existed on 2026-12-14 matched this file. Then the DNS lockdown went in: the `DoH_IPs` and
 `Pi_hole_Sources` aliases and floating rules 850, 860 and 870, **all enabled and applied
 2026-12-20**. See [DNS lockdown](#dns-lockdown), including a known casualty
-(`192.168.30.127`). Unbound is still enabled on port 53, but rule 850 now blocks clients
-from reaching it.
+(`192.168.30.127`). Unbound is still enabled but now listens only on loopback and
+MGMT_Only, and rule 850 also blocks clients from the gateways' port 53.
 
 All user rules live in the new rule engine (Firewall → Rules [new], API
 `/api/firewall/filter`). The 25 rules in the legacy rule pages are all **disabled**
@@ -153,13 +153,17 @@ was accepted on 2026-12-20 when 850 was enabled. To fix it: point that box's DNS
 Pi-holes (`192.168.10.10`, `192.168.10.11`), or exempt it by adding `192.168.30.127` to
 the `Pi_hole_Sources` alias, which also lets it bypass Pi-hole. Check what it is first.
 
-**Unbound is still enabled** (Services → Unbound DNS → General: port 53, no forwarding,
-DNSSEC off) on GUEST, HomeAssist, MGMT_LAN, SERVERS and WiFI_Secure. Rule 850 now blocks
-clients from reaching it on the gateway addresses, so it is no longer a client bypass.
-It still comes first in the firewall's own `/etc/resolv.conf` (`127.0.0.1`, then the
-Pi-holes) and doesn't know `.internal` names, which is why OPNsense's syslog destination
-is an IP and not `vm02.servers.internal`. Disabling it may have further effects and
-hasn't been done; [06_PIHOLE_SETUP.md](06_PIHOLE_SETUP.md) Step 1 still says to.
+**Unbound** is enabled, but since 2026-12-20 it listens only on loopback and MGMT_Only
+(`192.168.99.1`, the physical break-glass port), no longer on the five VLAN gateways
+(Services → Unbound DNS → General → Network Interfaces = MGMT_Only; an empty selection
+would mean all interfaces). It is the firewall's own resolver: first in `/etc/resolv.conf`
+(`127.0.0.1`, then the Pi-holes), about 1.6 queries/s, mostly reverse lookups it can't
+answer, and it forwards `ts.net` to MagicDNS. It no longer supplies Pi-hole's hostnames:
+Pi-hole's reverse lookups go to Dnsmasq on port 5353. No client was using it
+(the only blocked attempt at a gateway's port 53 after rule 850 was an airbook test), so
+rule 850 and this setting overlap on purpose. It doesn't know `.internal` names, so
+OPNsense's syslog destination is an IP, not `vm02.servers.internal`. Rollback copy of
+the config before this change: `/root/config-pre-unbound-lo-20261220.xml` on the firewall.
 
 Notes on the rules:
 - Rule 850's source is inverted against `Pi_hole_Sources`, not `Pi_hole_DNS`: vm02's
