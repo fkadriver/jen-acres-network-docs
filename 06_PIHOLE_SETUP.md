@@ -37,7 +37,8 @@ Pi-hole Primary     Pi-hole Backup
 192.168.10.10       192.168.10.11
   │                     │
   └────────┬────────────┘
-           │ Upstream DNS (DNSSEC)
+           │ FTL → local Unbound 127.0.0.1:5335 (loopback only)
+           │ DNS over TLS, port 853
        1.1.1.3 / 1.0.0.3 (Cloudflare Family)
 ```
 
@@ -55,7 +56,7 @@ both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
 - Pi-hole FTL (v6) installation and service management (`pihole-ftl.service`)
 - Static IP addresses (192.168.10.10 / .11)
 - DNS listening mode (`ALL` — required for cross-VLAN access)
-- Upstream DNS: **Cloudflare Family** (`1.1.1.3`, `1.0.0.3`: malware and adult-content blocking) with DNSSEC enabled. No unfiltered fallback (the old `8.8.8.8` upstream was dropped 2026-12-20)
+- Upstream DNS: **Cloudflare Family** (`1.1.1.3`, `1.0.0.3`: malware and adult-content blocking), reached **over TLS on port 853 through a local Unbound** (`services.unbound` in `modules/pihole.nix`, loopback-only on `127.0.0.1:5335`; FTL's upstream is `127.0.0.1#5335`). No unfiltered fallback. **DNSSEC validation is off** in FTL; see [Upstream DNS and the T-Mobile gateway](#upstream-dns-and-the-t-mobile-gateway)
 - Blocking mode: `IP` (returns Pi-hole's own IP for blocked queries)
 - Conditional forwarding: per-VLAN reverse servers for 192.168.1.0/24, 192.168.10–11/24, 192.168.20–21/24, 192.168.30/24; each entry also forwards that network's `<net>.internal` domain (forward lookups) to OPNsense (2026-12-06). Pi-hole's own hosts list holds only the Cync overrides; every LAN name comes from OPNsense. `warthog-royal.ts.net` is forwarded to MagicDNS (100.100.100.100 on each Pi's tailscaled), so tailnet names come only from Tailscale and always answer with the 100.x address (2026-12-06; the LAN overrides for `opnsense` and `unifi` were removed). Home Assistant relies on this for `unifi.warthog-royal.ts.net`
 - iCloud Private Relay blocked (`specialDomains.iCloudPrivateRelay = false`)
@@ -80,6 +81,45 @@ both, `modules/pihole-pi.nix` for the Pi only). pihole01 is deployed with
 > or the phone app, and they are synced (see below).
 
 ---
+
+## Upstream DNS and the T-Mobile gateway
+
+Since 2026-12-20 the T-Mobile gateway sits inline in front of OPNsense
+([10_STARLINK_MULTIWAN.md](10_STARLINK_MULTIWAN.md)) and **intercepts all plain DNS on port
+53**, UDP and TCP, to any destination: it answers UDP itself and closes TCP/53 right after
+the query. That broke three things before it was found:
+
+- **DNSSEC.** The root key set (DNSKEY) is too big for UDP, FTL's TCP retry was closed,
+  no keys arrived, and every lookup returned SERVFAIL once the cached keys expired (vm02
+  first, then it would have been pihole01).
+- **The Cloudflare Family filtering.** Queries to `1.1.1.3` never reached Cloudflare, so
+  adult sites resolved to real addresses instead of `0.0.0.0`.
+- **Every NixOS host's own `systemd-resolved`,** which validates DNSSEC too, failed with
+  `failed-auxiliary` (vm01, latitude).
+
+**What the Pi-holes do now.** Port 853 (DNS over TLS) isn't intercepted: a TLS connection to
+`1.1.1.3:853` shows Cloudflare's real `cloudflare-dns.com` certificate. So each Pi-hole runs
+a loopback-only Unbound that forwards `.` to `1.1.1.3@853` and `1.0.0.3@853` (TLS name
+`family.cloudflare-dns.com`), and FTL asks it. Unbound does **not** validate DNSSEC itself
+(iterator only, no root trust anchor): Cloudflare validates upstream, the TLS connection is
+authenticated, and it avoids depending on the root KSK rollover. OPNsense rule 860 blocks
+853 for everything except the `Pi_hole_Sources` alias, so only the Pi-holes can use it
+([13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md)).
+
+**Checks** (run on each Pi-hole; the last two test the DoT path itself, not just FTL):
+
+```bash
+systemctl is-active unbound pihole-ftl
+dig @127.0.0.1 example.com +short                  # through FTL
+dig @127.0.0.1 -p 5335 pornhub.com +short          # 0.0.0.0 = Cloudflare Family answered
+dig @127.0.0.1 -p 5335 . DNSKEY +dnssec | grep ANSWER   # the big answer arrives
+```
+
+**DNSSEC is deliberately off** in FTL (`dns.dnssec = false` in `modules/pihole.nix`) and in
+`systemd-resolved` on every NixOS host (`modules/tailscale.nix`). Now that the DNSSEC data
+flows through the forwarder both could be turned back on (`allow-downgrade` on the hosts);
+test on one host first and watch for `failed-auxiliary`. If the gateway's DNS interception is
+ever switched off, the forwarder is still harmless.
 
 ## Part 1: OPNsense Integration
 
@@ -435,7 +475,8 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
 ```
 [ ] Unbound listens on MGMT_Only + loopback only (not the VLAN gateways)
 [ ] Dnsmasq DNS listen port = 5353 (Pi-hole hostname lookups)
-[ ] Floating rules 850/860/870 enabled (13_FIREWALL_RULESET.md)
+[ ] Floating rules 850/860/870 enabled (13_FIREWALL_RULESET.md); 860 exempts Pi_hole_Sources
+[ ] Each Pi-hole: unbound active, dig @127.0.0.1 -p 5335 pornhub.com +short = 0.0.0.0
 [ ] DHCP option 6 = 192.168.10.10, 192.168.10.11 (no public fallback)
 [ ] Pi_hole_DNS alias created
 [ ] Host Discovery enabled (26.1)
@@ -457,6 +498,16 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
 2. Check `nslookup google.com` — server should be 192.168.10.10
 3. Verify DHCP option 6 is set in Dnsmasq (Step 3)
 4. Check firewall allows UDP/TCP 53 from client VLAN to 192.168.10.10
+
+**Every lookup on one Pi-hole returns SERVFAIL (but the other works)**
+1. `systemctl is-active unbound pihole-ftl` on the failing Pi-hole; restart `unbound` if needed.
+2. `dig @127.0.0.1 -p 5335 example.com`: if that fails, test the path itself:
+   `echo | openssl s_client -connect 1.1.1.3:853 -servername family.cloudflare-dns.com`
+   should show a valid `cloudflare-dns.com` certificate. Failing means rule 860 isn't
+   letting this host out (is its source in `Pi_hole_Sources`? vm02 sends from `.22`) or
+   the gateway changed what it intercepts.
+3. If FTL's DNSSEC is on (it shouldn't be), `. DNSKEY` over TCP/53 is what fails: see
+   [Upstream DNS and the T-Mobile gateway](#upstream-dns-and-the-t-mobile-gateway).
 
 **Pi-hole only shows router IP in query log (not device IPs)**
 1. Clients must query Pi-hole directly: check DHCP option 6 (Step 3) on the device's lease.

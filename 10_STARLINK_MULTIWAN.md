@@ -38,7 +38,77 @@ firmware update, then went back to Starlink (Omaha) within minutes of it returni
 `traceroute 1.1.1.1` from the firewall shows `192.168.12.1` (the gateway) and then, on
 Starlink, `100.64.0.1` (Starlink's CGNAT gateway), which also means the Starlink router
 is in Bypass mode (otherwise the second hop would be a private Starlink-router address;
-inferred from the trace, not checked on the router). Not yet cable-pull tested.
+inferred from the trace, not checked on the router). Failover was cable-pull tested on
+2026-12-20, see below.
+
+## Failover test, 2026-12-20
+
+Starlink's cable was unplugged from the gateway, left for a few minutes, then plugged back
+in. Measured from airbook (WiFi_Secure) through the firewall. The watch started after the
+unplug, so the outage before it is not captured.
+
+| | Starlink | T-Mobile cellular (gateway failover) |
+|---|---|---|
+| Egress (`ipinfo.io/org`) | AS14593, Omaha | AS21928, Kansas City |
+| Ping to `1.1.1.1`, avg (min to max) | 24.3 ms (19.5 to 29.6, 6 pings, 0% loss) | 292 ms (169 to 420, 8 pings, 0% loss) |
+| `api.github.com` total time | 0.19 to 0.24 s | 0.55 to 3.7 s (5 samples) |
+| TCP connect / TLS to GitHub | 0.05 to 0.10 s / 0.12 to 0.17 s | 0.10 to 0.12 s / 0.41 to 2.1 s |
+| 5 MB download (Cloudflare) | 0.65 s, about 7.6 MB/s | 318 KB in 40 s (timed out), about 8 KB/s |
+| First page loads right after the switch | n/a | GitHub 3.0 s, NixOS cache 2.5 s, Bitwarden 8.0 s, Tailscale login 3.6 s |
+
+- **Switch to cellular:** no answer 3 s after the watch started, T-Mobile egress at 7 s.
+- **Switch back to Starlink:** within 9 s of the first sample after replugging. The Starlink
+  router needed no real boot, since only the cable between it and the gateway had been out.
+- **OPNsense never noticed:** `em0` kept its `192.168.12.139` lease and the default route
+  via `192.168.12.1`. The Pi-holes, the DNS lockdown rules (direct `8.8.8.8:53` and DoH
+  still blocked), Tailscale and syslog to vm02 all kept working on cellular.
+- **Cellular signal during the test** (gateway status JSON): 4G band 12, 4 bars, RSRP -95
+  to -97 dBm, RSRQ -7, SINR 9 to 12. That looks fine on paper but throughput was very low,
+  so the limit may be the low band or cell congestion, not signal strength.
+- **Verdict:** cellular is fine for DNS, chat and small pages and poor for anything bulky
+  (updates, backups, Wazuh, photo sync). A long Starlink outage would make those crawl.
+  Better antennas for the gateway are planned (Scott, 2026-12-20); repeat the throughput
+  test afterwards. One short test, so treat the numbers as a rough baseline.
+
+## DNS interception by the gateway
+
+Found 2026-12-20, a few hours after the gateway went inline. **The T-Mobile gateway
+transparently intercepts all DNS on port 53**, UDP and TCP, whatever the destination.
+
+Evidence:
+- A query to `192.0.2.55` (reserved test address, nothing behind it) returns real answers
+  over UDP (2 ms) and TCP, and a TCP connect to `:53` succeeds while `:80` doesn't. Same
+  result from the firewall itself, which has no redirect rules.
+- A capture on `em0` (WAN side, after NAT) showed the "resolver" answering the SYN 0.7 ms
+  after it was sent, then closing the connection (`FIN`) right after the query. TCP
+  timestamps from `1.1.1.3` and `1.1.1.1` came from one continuous clock: one device
+  impersonating every resolver.
+- `pornhub.com` asked of `1.1.1.3` returned a real address; before the gateway went inline
+  Cloudflare Family returned `0.0.0.0`.
+- DNS over TLS is untouched: `1.1.1.3:853` presents Cloudflare's real `cloudflare-dns.com`
+  certificate, and an address with nothing behind it doesn't answer on 853.
+
+Effects:
+- **DNSSEC broke.** Large answers (the root DNSKEY set) come back truncated over UDP and the
+  TCP retry is closed, so a validator never gets the keys. The Pi-holes SERVFAILed every
+  name once their cached keys expired (vm02 first), and so did `systemd-resolved` on vm01 and
+  latitude (`failed-auxiliary`). That is probably why airbook had to fall back to a phone
+  hotspot around 11:00; pihole01 kept answering from its cache until the fix.
+- **The Cloudflare Family filtering stopped applying**, since the gateway answered instead.
+- **OPNsense can't see any of this**: the gateway's own answers look like normal DNS.
+
+What was done (all 2026-12-20):
+- Pi-hole DNSSEC validation off, then a loopback-only **Unbound DoT forwarder on each
+  Pi-hole** to Cloudflare Family on 853, with OPNsense rule 860 exempting the Pi-holes. Family
+  filtering and DNSSEC data both work again. See
+  [06_PIHOLE_SETUP.md](06_PIHOLE_SETUP.md#upstream-dns-and-the-t-mobile-gateway).
+- `systemd-resolved` DNSSEC off on every NixOS host (`modules/tailscale.nix`).
+- Anything else that sends port-53 queries to another resolver now gets the gateway's own
+  answers; rule 850 blocks that for LAN clients, but the gateway would answer if it didn't.
+
+Not checked: whether the gateway has a setting for it (a DNS proxy or content filter, or IP
+passthrough, which would put OPNsense in front of the real internet). Its admin UI at
+`http://192.168.12.1` needs the login on its label and is reachable only from the firewall.
 
 ## OPNsense configuration
 
@@ -68,8 +138,18 @@ Side effects of the inline setup:
 
 ## Open items
 
-- [ ] Cable-pull failover test: unplug Starlink from the gateway, confirm egress flips to
-      T-Mobile (AS21928) and back, and see how long each way takes.
+- [x] Cable-pull failover test (2026-12-20): flips to T-Mobile in about 7 s and back in
+      about 9 s. Numbers above.
+- [ ] Better antennas for the T-Mobile gateway, then repeat the cellular throughput test.
+- [x] Home Assistant monitor for the T-Mobile failover (2026-12-20, `homeassist` repo,
+      commit `a5f3774`, CI passed): `sensor.internet_provider` (ipinfo.io every 2 min),
+      `sensor.internet_path`, `binary_sensor.internet_on_cellular_backup`, an iPhone push
+      on each switch, and a closet dashboard section. Check on the live instance.
+- [ ] Look in the gateway's admin UI for a DNS proxy, content filter or IP passthrough
+      setting (see "DNS interception by the gateway").
+- [ ] Turn DNSSEC back on (Pi-holes and `systemd-resolved`) once the DoT path has run for a
+      while; test on one host first.
+- [ ] Rebuild OTworkstation (its `systemd-resolved` still has DNSSEC on).
 - [ ] Decide whether to flag `WAN_DHCP` as the system default gateway, so the default
       route doesn't depend only on `em0`'s DHCP lease.
 - [ ] Consider moving the gateway's LAN off `192.168.12.0/24` (inside `Secure_Net`).
