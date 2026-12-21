@@ -138,6 +138,9 @@ Side effects of the inline setup:
 - **Hardware** (from the label): Arcadyan TMO-G4AR, HW R01, made 2024 week 28, FCC ID
   `RAXTMOG4AR`, 15 V 3 A (45 W max). Admin user `admin`; the password is on the label.
   The account and device identifiers are in the private repo's `STRUCTURE.md`.
+- **Gateway Wi-Fi stays on, at 25% transmit power** (both bands, set 2026-12-21 through the
+  gateway's API; the web UI doesn't show it). The LAN subnet `192.168.12.0/24` can't be
+  changed on firmware 1.00.20. Details are in the private repo's `STRUCTURE.md`.
 
 ## Open items
 
@@ -156,7 +159,7 @@ Side effects of the inline setup:
 - [ ] Rebuild OTworkstation (its `systemd-resolved` still has DNSSEC on).
 - [ ] Decide whether to flag `WAN_DHCP` as the system default gateway, so the default
       route doesn't depend only on `em0`'s DHCP lease.
-- [ ] Consider moving the gateway's LAN off `192.168.12.0/24` (inside `Secure_Net`).
+- [ ] ~~Consider moving the gateway's LAN off `192.168.12.0/24`~~: not possible, firmware 1.00.20 has no LAN settings (checked 2026-12-21). Any fix would have to be on the OPNsense side.
 - [ ] Confirm the Starlink router is in Bypass mode.
 - [ ] Remote Tailscale throughput/latency through the double NAT.
 - [ ] Confirm the T-Mobile plan price and cap with the account (the $10/mo discount was
