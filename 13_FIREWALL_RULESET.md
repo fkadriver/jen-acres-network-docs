@@ -238,7 +238,7 @@ Notes on the rules:
   LAN can't be moved, so the alias was narrowed to the networks actually in use
   (`192.168.1.0/24`, `192.168.8.0/22`, `Tailscale_Net`). The client VLANs are
   still blocked from it by rule 1200 (`WAN net`), and Cailin also by rule 2490. The Tailscale
-  subnet advertisement is still `192.168.0.0/20`, so it still includes `192.168.12.0/24`.
+  subnet advertisement matches it (`192.168.1.0/24`, `192.168.8.0/22`) since 2026-12-21.
 
 ### What each network can reach (net effect)
 

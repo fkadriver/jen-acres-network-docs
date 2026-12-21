@@ -28,7 +28,7 @@ After installation, the menu item **VPN → Tailscale** appears.
 | Setting | Value |
 |---|---|
 | Enable | ✓ |
-| Advertise routes | `192.168.0.0/16` |
+| Advertise routes | `192.168.1.0/24`, `192.168.8.0/22` (MGMT, SERVERS, WiFI_Secure; same as `Secure_Net`). Live: set with `tailscale set --advertise-routes=...`. The OPNsense plugin page is disabled. Before 2026-12-21 the route was `192.168.0.0/20`, which also covered the T-Mobile gateway's `192.168.12.0/24`. New routes need approval in the admin console (no `autoApprovers`) |
 | Accept routes | ✓ |
 | Automatically configure web GUI certificate | ✓ *(see Part 3)* |
 
@@ -286,7 +286,7 @@ service tailscaled start
 
 **Authentication expired:**
 ```bash
-tailscale up --advertise-routes=192.168.0.0/16 --accept-routes
+tailscale up --advertise-routes=192.168.1.0/24,192.168.8.0/22 --accept-routes
 ```
 Then disable key expiry in admin console.
 

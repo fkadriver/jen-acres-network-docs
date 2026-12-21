@@ -259,7 +259,7 @@ nslookup google.com 192.168.10.10  # Test DNS resolution
 ### APs Show "Timeout" Status (Connection Refused from AP to Controller)
 
 **Root cause (March 2026):** Tailscale on vm01 accepts OPNsense's advertised subnet
-route `192.168.0.0/20` into routing table 52 (priority 5270), which overrides the
+route (then `192.168.0.0/20`; since 2026-12-21 `192.168.1.0/24` + `192.168.8.0/22`) into routing table 52 (priority 5270), which overrides the
 direct VLAN routes in the main table (priority 32766). Reply packets from vm01 to APs
 on 192.168.11.x are routed via `tailscale0` instead of `enp0s31f6`, so the APs never
 receive a response.

@@ -21,7 +21,7 @@ Complete network configuration for x86 quad-port router running **OPNsense 26.7.
 | 192.168.250.0/24 | DMZ | em1 (VLAN 250 trunk) | Isolated internet-only, routed through OPNsense | — | Router: .1 | Enabled |
 
 **Supernet Aliases (for simplified firewall rules):**
-- **Secure_Net**: 192.168.0.0/20 (MGMT, SERVERS, WIFI_SECURE)
+- **Secure_Net**: 192.168.1.0/24 + 192.168.8.0/22 + Tailscale (MGMT, SERVERS, WIFI_SECURE)
 - **Unsecure_Net**: 192.168.16.0/20 (GUEST, HomeAssist, Cailin)
 
 - **WAN**: Starlink V5, DHCP/CGNAT on em2 (opt9) — sole connection as of 2026-10-20.

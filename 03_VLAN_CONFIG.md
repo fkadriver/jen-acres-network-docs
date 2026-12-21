@@ -3,7 +3,7 @@
 ## Network Design Overview
 
 **Supernet Architecture:**
-- **Secure_Net**: 192.168.0.0/20 (MGMT, SERVERS, WIFI_SECURE)
+- **Secure_Net**: 192.168.1.0/24 + 192.168.8.0/22 + Tailscale (MGMT, SERVERS, WIFI_SECURE; was 192.168.0.0/20 until 2026-12-21)
 - **Unsecure_Net**: 192.168.16.0/20 (GUEST, HomeAssist, Cailin)
 
 **Key Design Feature**: All VLANs trunk through em1 on the Protectli to the Aruba switch. em3 is a dedicated, isolated break-glass port. em2 carries the Starlink secondary WAN (see [10_STARLINK_MULTIWAN.md](10_STARLINK_MULTIWAN.md)) — not a VLAN.

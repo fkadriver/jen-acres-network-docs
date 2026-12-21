@@ -371,7 +371,7 @@ after any list change, check `dig @192.168.10.10 cm.gelighting.com +short`.
 The `doh-vpn-proxy-bypass` list also contains `||tailscale.com^` (Tailscale is a VPN
 provider), which blocked the Tailscale control plane and DERP relays for every client until
 2026-12-20. The personal allowlist (`allow.txt` in `fkadriver/pihole-lists`) now has exact
-entries for `tailscale.com`, `login`, `controlplane`, `log`, `api` and `pkgs`, plus the DERP relay hostnames
+entries for `tailscale.com`, `login`, `controlplane`, `log`, `api`, `pkgs`, `console` and `wwwv2` (the last two are the admin console, added 2026-12-21 after it was found blocked), `derp1`, plus the DERP relay hostnames
 from `tailscale debug derp-map`. Pi-hole allow lists take exact domains only (ABP `||x^`
 lines are ignored), so a new DERP relay hostname must be added there, or a regex allow
 (`(^|\.)tailscale\.com$`) added in each Pi-hole's web UI (regexes aren't synced).
