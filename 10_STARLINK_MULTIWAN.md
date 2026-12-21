@@ -126,9 +126,10 @@ Side effects of the inline setup:
   rule allowing Tailscale UDP 41641 (rule 1300) can't help direct connections from
   outside, so remote tailnet peers probably fall back to DERP relays. Peers on the LAN
   still connect directly. Remote latency hasn't been measured.
-- **`192.168.12.0/24` is inside `Secure_Net`** (`192.168.0.0/20`) and inside the range the
-  firewall advertises to Tailscale. Mostly harmless; choosing a gateway LAN subnet outside
-  `192.168.0.0/20` would avoid it, if the gateway allows it.
+- **`192.168.12.0/24` overlaps the `192.168.0.0/20` secure supernet.** The gateway can't
+  move it, so since 2026-12-21 `Secure_Net` excludes it (see
+  [13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md#aliases)). It is still inside the
+  `192.168.0.0/20` route the firewall advertises to Tailscale.
 - The gateway's DHCP offers itself (`192.168.12.1`) as DNS. The firewall's own resolver
   did not pick it up, so DNS is still its own Unbound plus the two Pi-holes.
 - The gateway's web UI is at `http://192.168.12.1` and is reachable from the firewall
@@ -167,7 +168,7 @@ Side effects of the inline setup:
 - [ ] Rebuild OTworkstation (its `systemd-resolved` still has DNSSEC on).
 - [ ] Decide whether to flag `WAN_DHCP` as the system default gateway, so the default
       route doesn't depend only on `em0`'s DHCP lease.
-- [ ] ~~Consider moving the gateway's LAN off `192.168.12.0/24`~~: not possible, firmware 1.00.20 has no LAN settings (checked 2026-12-21). Any fix would have to be on the OPNsense side.
+- [ ] ~~Consider moving the gateway's LAN off `192.168.12.0/24`~~: not possible, firmware 1.00.20 has no LAN settings (checked 2026-12-21). Any fix has to be on the OPNsense side: `Secure_Net` excludes it since 2026-12-21. The Tailscale route advertisement still includes it.
 - [ ] Confirm the Starlink router is in Bypass mode.
 - [ ] Remote Tailscale throughput/latency through the double NAT.
 - [ ] Confirm the T-Mobile plan price and cap with the account (the $10/mo discount was
