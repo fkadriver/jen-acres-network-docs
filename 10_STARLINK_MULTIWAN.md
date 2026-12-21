@@ -141,6 +141,14 @@ Side effects of the inline setup:
 - **Gateway Wi-Fi stays on, 5 GHz only, at 25% transmit power** (2.4 GHz off; set 2026-12-21 through the
   gateway's API; the web UI doesn't show it). The LAN subnet `192.168.12.0/24` can't be
   changed on firmware 1.00.20. Details are in the private repo's `STRUCTURE.md`.
+- **What the gateway's API exposes** (`/TMI/v1`, firmware 1.00.20, checked 2026-12-21):
+  read-only status (device, cell signal and tower, SIM, clients, uptime) and one writable
+  setting, the Wi-Fi configuration (radios, power, channel, SSID). It can also trigger a
+  Wi-Fi reset, a firmware update and a reboot. It has **no** settings for the LAN subnet, DHCP,
+  DNS (so the interception stays), port forwarding, passthrough or bridge mode, band locking,
+  or choosing Starlink vs cellular. The device summary (`gateway?get=all`) answers
+  without a login; the rest needs the admin login. The cell telemetry includes the gateway's
+  GPS position. The full endpoint table is in the private repo's `STRUCTURE.md`.
 
 ## Open items
 
