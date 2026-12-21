@@ -270,8 +270,9 @@ Set 2026-12-21:
   unfiltered. Tested from the firewall on 2026-12-21: `pornhub.com` resolved to the
   same real address, with the same TTL, from `1.1.1.3`, `208.67.222.123` and the dead
   test address `192.0.2.55`. Cailin is still outside the DNS lockdown (850/860/870), so
-  devices can also use their own DoT/DoH. To actually filter, Cailin's DNS has to leave
-  over DNS-over-TLS, either through a firewall forwarder or through the Pi-holes.
+  devices can also use their own DoT/DoH. **This is by design** (Scott, 2026-12-21): all
+  outbound traffic from Cailin is allowed, DoT/DoH are not blocked, and there is no
+  forwarder to enforce the family DNS.
 - **Lowest QoS priority**: see [Traffic shaper](#traffic-shaper).
 
 ## Traffic shaper
