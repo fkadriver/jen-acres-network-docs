@@ -135,6 +135,9 @@ Side effects of the inline setup:
   only. Its status JSON (`/TMI/v1/gateway?get=all`) answers without a login and includes
   the cellular signal: on 2026-12-20, 4G band 12, 4 bars, RSRP -97 dBm.
 - The cellular plan caps usage at 100 hours a month (130 GB), per the original plan.
+- **Hardware** (from the label): Arcadyan TMO-G4AR, HW R01, made 2024 week 28, FCC ID
+  `RAXTMOG4AR`, 15 V 3 A (45 W max). Admin user `admin`; the password is on the label.
+  The account and device identifiers are in the private repo's `STRUCTURE.md`.
 
 ## Open items
 
