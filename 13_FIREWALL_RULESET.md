@@ -158,7 +158,7 @@ enabled and applied (2026-12-20).
 (MAC `b8:ac:6f:27:08:4e`) whose DHCP hostname is `OPNsense`, so it is probably a second
 OPNsense install. It runs its own recursive resolver, which rule 850 broke on
 2026-12-20. Cailin is no longer covered by the DNS lockdown (see
-[Cailin](#cailin-vlan-30-internet-only-unfiltered-lowest-priority)), so its DNS works
+[Cailin](#cailin-vlan-30-internet-only-lowest-priority)), so its DNS works
 again. Its port-53 queries are answered by the T-Mobile gateway.
 
 **Unbound** is enabled, but since 2026-12-20 it listens only on loopback and MGMT_Only
@@ -246,7 +246,7 @@ Notes on the rules:
 | SERVERS | yes (DNS only via Pi-hole; the Pi-hole hosts may query upstream) | all, incl. MGMT | not 443 or 22; port 53 blocked by rule 850; other services (5353, NTP) yes |
 | WiFI_Secure | yes (DNS only via Pi-hole) | all, incl. MGMT | not 22; 443 only via the MGMT_LAN address |
 | GUEST | yes (DNS only via Pi-hole) | Pi-hole DNS only | not 443 or 22; port 53 blocked by rule 850; 5353 and NTP yes |
-| Cailin | yes, unfiltered DNS (1.1.1.1 via DHCP) | none | DHCP only |
+| Cailin | yes; family DNS in DHCP, but unenforced (gateway intercepts port 53) | none | DHCP only |
 | HomeAssist | Infra, Cameras, Internet zones only (.0-.95), DNS only via Pi-hole; .96-.255 none | Pi-hole DNS only | not 443 or 22; port 53 blocked by rule 850; 5353; NTP from the Local zone |
 | DMZ | no (no pass rules) | no | DHCP only |
 | Tailscale | yes | all | web UI and SSH |
@@ -255,7 +255,7 @@ Notes on the rules:
 Measured from HomeAssist on 2026-12-06: the firewall's TCP 22, 80 and 443 are closed;
 Unbound (53), Dnsmasq (5353) and NTP (123) on the interface address answer.
 
-## Cailin (VLAN 30): internet only, unfiltered, lowest priority
+## Cailin (VLAN 30): internet only, lowest priority
 
 Set 2026-12-21:
 
@@ -263,12 +263,15 @@ Set 2026-12-21:
   (`Private_Nets`, which also covers the T-Mobile gateway's LAN and Tailscale's
   100.64.0.0/10). DHCP still works through the automatic rule. Cailin isn't on the
   Pi-hole or MGMT pass rules (800, 1100).
-- **No filtering.** Cailin is left out of the DNS lockdown (850/860/870), and Dnsmasq
-  gives it `1.1.1.1, 1.0.0.1` (Cloudflare, unfiltered) for option 6 in place of the Pi-holes.
-  Plain port-53 queries are really answered by the T-Mobile gateway's interceptor
-  ([Upstream notes](#upstream-wan-notes-2026-12-20)), which is also unfiltered. DoT and
-  DoH pass through untouched. A client that validates DNSSEC over plain DNS may get
-  SERVFAIL, for the same truncation reason the Pi-holes did.
+- **DNS: family resolvers handed out, but not enforced.** Since 2026-12-21 (later the
+  same day), Dnsmasq gives Cailin `1.1.1.3` (Cloudflare for Families) and
+  `208.67.222.123` (OpenDNS FamilyShield) for option 6. **This filters nothing while the
+  T-Mobile gateway is inline.** The gateway intercepts plain port-53 DNS and answers it
+  unfiltered. Tested from the firewall on 2026-12-21: `pornhub.com` resolved to the
+  same real address, with the same TTL, from `1.1.1.3`, `208.67.222.123` and the dead
+  test address `192.0.2.55`. Cailin is still outside the DNS lockdown (850/860/870), so
+  devices can also use their own DoT/DoH. To actually filter, Cailin's DNS has to leave
+  over DNS-over-TLS, either through a firewall forwarder or through the Pi-holes.
 - **Lowest QoS priority**: see [Traffic shaper](#traffic-shaper).
 
 ## Traffic shaper
