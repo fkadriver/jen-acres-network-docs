@@ -127,7 +127,7 @@ Side effects of the inline setup:
   outside, so remote tailnet peers probably fall back to DERP relays. Peers on the LAN
   still connect directly. Remote latency hasn't been measured.
 - **`192.168.12.0/24` overlaps the `192.168.0.0/20` secure supernet.** The gateway can't
-  move it, so since 2026-12-21 `Secure_Net` excludes it (see
+  move it, so since 2026-12-21 `Secure_Net` is narrowed to `192.168.1.0/24` + `192.168.8.0/22` (+ Tailscale) and excludes it (see
   [13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md#aliases)). It is still inside the
   `192.168.0.0/20` route the firewall advertises to Tailscale.
 - The gateway's DHCP offers itself (`192.168.12.1`) as DNS. The firewall's own resolver

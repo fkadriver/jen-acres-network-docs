@@ -34,7 +34,7 @@ Before creating floating rules, create aliases for easier management.
 
 - **Name**: `Secure_Net`
 - **Type**: Network(s)
-- **Content**: `192.168.0.0/20` (live since 2026-12-21: `192.168.0.0/21, 192.168.8.0/22, 192.168.13.0/24, 192.168.14.0/23`, `Tailscale_Net`, so the /20 minus the T-Mobile gateway's `192.168.12.0/24`; see [13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md#aliases))
+- **Content**: `192.168.0.0/20` (live since 2026-12-21: `192.168.1.0/24`, `192.168.8.0/22`, `Tailscale_Net`; see [13_FIREWALL_RULESET.md](13_FIREWALL_RULESET.md#aliases))
 - **Description**: `Secure networks (MGMT, SERVERS, WIFI_Secure)`
 
 **Click:** Save
@@ -778,7 +778,7 @@ See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#firewall-rules) for firewall rule is
 ### Adding New Networks
 
 **To add a new network in Secure_Net:**
-1. Ensure subnet is within 192.168.0.0/20 and in `Secure_Net` (e.g., 192.168.13.0/24; **not** 192.168.12.0/24, which is the T-Mobile gateway's LAN)
+1. Add the subnet to the `Secure_Net` alias. Since 2026-12-21 it lists only the networks in use (`192.168.1.0/24`, `192.168.8.0/22`), so a new secure network is not covered automatically. Don't use 192.168.12.0/24: it's the T-Mobile gateway's LAN
 2. Create interface in OPNsense (dedicated port or VLAN)
 3. Add simple "allow to any" interface rule
 4. Add to Floating Rules 2, 3, 5, 6 interface lists (Web UI block, DNS, MGMT block, WAN block)

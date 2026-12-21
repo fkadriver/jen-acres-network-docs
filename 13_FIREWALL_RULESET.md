@@ -47,7 +47,7 @@ rule).
 
 | Alias | Type | Content |
 |-------|------|---------|
-| Secure_Net | network | 192.168.0.0/21, 192.168.8.0/22, 192.168.13.0/24, 192.168.14.0/23, Tailscale_Net (192.168.0.0/20 minus 192.168.12.0/24, the T-Mobile gateway's LAN; since 2026-12-21) |
+| Secure_Net | network | 192.168.1.0/24 (MGMT), 192.168.8.0/22 (.8-.11: SERVERS, WiFI_Secure), Tailscale_Net. Narrowed from 192.168.0.0/20 on 2026-12-21, which also drops the T-Mobile gateway's 192.168.12.0/24 |
 | Unsecure_Net | network | 192.168.16.0/20 |
 | MGMT_Net | network | 192.168.1.0/24 |
 | Tailscale_Net | network | 100.64.0.0/10 |
@@ -235,7 +235,8 @@ Notes on the rules:
   still apply to `em0`. Behind two layers of NAT the UDP 41641 rule can't help inbound
   direct connections.
 - **`192.168.12.0/24` is no longer in `Secure_Net`** (since 2026-12-21). The gateway's
-  LAN can't be moved, so the alias now lists the /20 minus that /24. The client VLANs are
+  LAN can't be moved, so the alias was narrowed to the networks actually in use
+  (`192.168.1.0/24`, `192.168.8.0/22`, `Tailscale_Net`). The client VLANs are
   still blocked from it by rule 1200 (`WAN net`), and Cailin also by rule 2490. The Tailscale
   subnet advertisement is still `192.168.0.0/20`, so it still includes `192.168.12.0/24`.
 
