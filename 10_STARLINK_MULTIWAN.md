@@ -138,7 +138,7 @@ Side effects of the inline setup:
 - **Hardware** (from the label): Arcadyan TMO-G4AR, HW R01, made 2024 week 28, FCC ID
   `RAXTMOG4AR`, 15 V 3 A (45 W max). Admin user `admin`; the password is on the label.
   The account and device identifiers are in the private repo's `STRUCTURE.md`.
-- **Gateway Wi-Fi stays on, at 25% transmit power** (both bands, set 2026-12-21 through the
+- **Gateway Wi-Fi stays on, 5 GHz only, at 25% transmit power** (2.4 GHz off; set 2026-12-21 through the
   gateway's API; the web UI doesn't show it). The LAN subnet `192.168.12.0/24` can't be
   changed on firmware 1.00.20. Details are in the private repo's `STRUCTURE.md`.
 
