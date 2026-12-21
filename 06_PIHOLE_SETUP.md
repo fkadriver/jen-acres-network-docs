@@ -362,6 +362,8 @@ personal blocklist.
 
 To change the personal lists, edit `allow.txt` / `block.txt` in `fkadriver/pihole-lists` and push.
 Pi-hole picks the change up at the next gravity update (weekly), or run Tools → Update Gravity.
+From a shell, `sudo systemctl restart pihole-ftl-setup` does the same without a sudo password
+(the setup unit ends with `pihole -g`; FTL keeps answering while it runs).
 
 Pro is a trial (started 2026-12-20). If something breaks, allowlist the domain or switch
 back to `multi.txt` in `modules/pihole.nix`. Cync LAN depends on Pi-hole answering
@@ -541,7 +543,8 @@ ssh scott@pihole01 sudo systemctl start pihole-ftl
   Services → Unbound DNS → General → Network Interfaces (MGMT_Only only).
 
 **Pi-hole not blocking**
-1. Run gravity update: `sudo pihole -g` (or Tools → Update Gravity in web UI)
+1. Run gravity update: `sudo pihole -g`, `sudo systemctl restart pihole-ftl-setup` (no password
+   needed), or Tools → Update Gravity in the web UI
 2. Verify blocklists show green checks: Group Management → Adlists
 3. Check domain is not whitelisted
 
