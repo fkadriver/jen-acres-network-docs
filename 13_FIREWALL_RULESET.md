@@ -239,6 +239,11 @@ Notes on the rules:
   (`192.168.1.0/24`, `192.168.8.0/22`, `Tailscale_Net`). The client VLANs are
   still blocked from it by rule 1200 (`WAN net`), and Cailin also by rule 2490. The Tailscale
   subnet advertisement matches it (`192.168.1.0/24`, `192.168.8.0/22`) since 2026-12-21.
+- **The T-Mobile/Starlink side is outside the firewall, by design.** Clients on the gateway's
+  own Wi-Fi (`192.168.12.0/24`, e.g. a work laptop) arrive on `em0`, where only DHCP replies
+  and Tailscale UDP 41641 to the firewall's own address pass. Everything else, including any
+  attempt to reach a VLAN, hits the default deny (checked 2026-12-21). From there the LAN is
+  reachable only through Tailscale.
 
 ### What each network can reach (net effect)
 
